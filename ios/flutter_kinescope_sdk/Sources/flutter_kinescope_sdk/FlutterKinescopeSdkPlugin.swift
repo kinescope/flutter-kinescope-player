@@ -13,8 +13,12 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     private var offlineFullscreen: [String: Bool] = [:]
     private var apiKey: String?
     private var referer = "https://kinescope.io/"
+    private var endpoint = "https://kinescope.io/"
+    private var userAgent: String?
     private var appliedApiKey: String?
     private var appliedReferer: String?
+    private var appliedEndpoint: String?
+    private var appliedUserAgent: String?
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         let instance = FlutterKinescopeSdkPlugin()
@@ -79,10 +83,17 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             result(nil)
         case "createPlayer":
             let options = KinescopeIosPlayerOptions(args: call.arguments as? [String: Any])
+            // KinescopeConfig is global in the SDK: the last player's values win.
             if let referer = options.referer {
                 self.referer = referer
-                applySdkConfig()
             }
+            if let endpoint = options.endpoint {
+                self.endpoint = endpoint
+            }
+            if let userAgent = options.userAgent {
+                self.userAgent = userAgent
+            }
+            applySdkConfig()
             result(registry.create(options: options))
         case "disposePlayer":
             if let playerId = playerId(from: call.arguments) {
@@ -252,13 +263,19 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     }
 
     private func applySdkConfig() {
-        if appliedApiKey == apiKey, appliedReferer == referer, Kinescope.shared.config != nil {
+        if appliedApiKey == apiKey,
+           appliedReferer == referer,
+           appliedEndpoint == endpoint,
+           appliedUserAgent == userAgent,
+           Kinescope.shared.config != nil {
             return
         }
         appliedApiKey = apiKey
         appliedReferer = referer
+        appliedEndpoint = endpoint
+        appliedUserAgent = userAgent
         Kinescope.shared.setConfig(
-            KinescopeConfig(referer: referer, apiKey: apiKey)
+            KinescopeConfig(endpoint: endpoint, referer: referer, apiKey: apiKey, userAgent: userAgent)
         )
         downloads.reattach()
     }
@@ -364,12 +381,13 @@ final class KinescopeIosPlayerPlatformView: NSObject, FlutterPlatformView {
     init(frame: CGRect, arguments: [String: Any]?, registry: KinescopeIosPlayerRegistry) {
         self.registry = registry
         playerId = kinescopeInt(arguments?["playerId"])
+        let options = playerId.flatMap { registry.session($0)?.options }
         let created = KinescopePlayerView()
         created.frame = frame
-        created.setLayout(with: .default)
+        created.setLayout(with: options?.viewConfiguration ?? .default)
         playerView = created
         super.init()
-        playerView.backgroundColor = .black
+        playerView.backgroundColor = options?.transparentBackground == true ? .clear : .black
         playerView.clipsToBounds = true
         if let playerId {
             registry.session(playerId)?.attach(view: playerView)
@@ -511,36 +529,12 @@ final class KinescopeIosOfflineSession: KinescopeVideoPlayerDelegate {
     }
 
     var isFullscreen: Bool {
-        kinescopeViewIsFullscreen(playerView)
+        player?.isFullscreen ?? false
     }
 
     func exitFullscreen() {
-        guard isFullscreen else {
-            return
-        }
-        player?.enterFullscreen()
+        player?.exitFullscreen()
     }
-}
-
-func kinescopeViewIsFullscreen(_ playerView: UIView?) -> Bool {
-    guard let playerView else {
-        return false
-    }
-    var responder: UIResponder? = playerView
-    while let current = responder {
-        if current is KinescopeFullscreenViewController {
-            return true
-        }
-        responder = current.next
-    }
-    guard let root = playerView.window?.rootViewController else {
-        return false
-    }
-    var top = root
-    while let presented = top.presentedViewController {
-        top = presented
-    }
-    return top is KinescopeFullscreenViewController
 }
 
 private func kinescopeInt(_ raw: Any?) -> Int? {

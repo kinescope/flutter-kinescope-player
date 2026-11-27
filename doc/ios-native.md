@@ -1,6 +1,6 @@
 # iOS — native player
 
-Native side of the SDK: [`ios-kinescope-player` **1.0.3**](https://github.com/kinescope/ios-kinescope-player) (`KinescopeSDK`) via a `UiKitView`.
+Native side of the SDK: [`ios-kinescope-player` **1.0.4**](https://github.com/kinescope/ios-kinescope-player) (`KinescopeSDK`) via a `UiKitView`.
 
 ← [Home](../README.md) · [Android (native)](android-native.md) · [Web (embed)](embed-webview.md) · [Shared API](api.md)
 
@@ -26,22 +26,44 @@ Native side of the SDK: [`ios-kinescope-player` **1.0.3**](https://github.com/ki
 
 ## Setup
 
-Deployment target is **iOS 15**. Flutter resolves `KinescopeSDK` **1.0.3** from git when Swift Package Manager is on (default since recent Flutter).
+Deployment target is **iOS 15**. The plugin supports both Swift Package Manager and CocoaPods. Pick the one your app uses.
+
+| | Swift Package Manager (recommended) | CocoaPods |
+| --- | --- | --- |
+| What you do | Nothing beyond enabling SPM | Add one line to `ios/Podfile` |
+| How `KinescopeSDK` 1.0.4 arrives | Flutter resolves it from git | From git via the `:git` / `:tag` line below |
+
+### Swift Package Manager (recommended)
+
+If your Flutter version has SPM on by default, there is nothing to do. Otherwise turn it on once:
+
+```bash
+flutter config --enable-swift-package-manager
+```
+
+Flutter then picks up the plugin's `Package.swift`, and `KinescopeSDK` **1.0.4** is resolved from git with no Podfile changes.
 
 ### CocoaPods
 
-1.0.3 is a git tag. Trunk does not serve later releases. In the app `Podfile`:
+> **Required.** `KinescopeSDK` is not published to CocoaPods Trunk (Trunk stops accepting new releases on December 2, 2026). `pod install` **fails** with `Unable to find a specification for 'KinescopeSDK'` until you add the line below.
+
+In `ios/Podfile`, inside the existing `target 'Runner' do` block, keep what Flutter generated and add the `pod 'KinescopeSDK'` line:
 
 ```ruby
 platform :ios, '15.0'
 
 target 'Runner' do
   use_frameworks!
-  pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.3'
+
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+
+  # Required by flutter_kinescope_sdk: KinescopeSDK is not on CocoaPods Trunk.
+  pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.4'
 end
 
 post_install do |installer|
   installer.pods_project.targets.each do |target|
+    flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
     end
@@ -49,7 +71,11 @@ post_install do |installer|
 end
 ```
 
+Then run `cd ios && pod install`.
+
 `M3U8Parser` 1.1.x (1.2 renamed the product to `M3U8Kit`) and `SwiftProtobuf` declare an older minimum iOS. The `post_install` block keeps current Xcode from rejecting those targets.
+
+When you upgrade `flutter_kinescope_sdk`, check the changelog: if the bundled `KinescopeSDK` version changes, update the `:tag` in your Podfile to match.
 
 ### Picture-in-Picture
 
@@ -88,13 +114,38 @@ KinescopePlayer(
 )
 ```
 
-Native player applies: `autoplay`, `muted`, `loop`, `controls`, `playsinline`, `drmAuthToken`, `referer`.
+Native player applies:
+
+| `PlayerParameters` | KinescopeSDK 1.0.4 |
+| --- | --- |
+| `autoplay`, `muted`, `loop`, `controls`, `playsinline` | player setup |
+| `drmAuthToken` | `KinescopePlayerConfig(drmAuthToken:)` |
+| `referer` | `KinescopeConfig(referer:)` |
+| `t` | `KinescopePlayerConfig(startTime:)`, seconds, on every load |
+| `dnt` | `KinescopePlayerConfig(doNotTrack:)`, no analytics events |
+| `externalId` | `KinescopePlayerConfig(externalId:)`, sent as `Session.ExternalID` |
+| `autopause` | `KinescopePlayerConfig(autopause:)`: pauses when another `autopause` player starts |
+| `background` | `KinescopePlayerConfig(background:)`: autoplay, muted, loop, no controls |
+| `autofocus` | `KinescopePlayerConfig(autofocus:)`: hardware keyboard (space, arrows) |
+| `texttrack` | `true` turns on the first subtitle track, `false` turns subtitles off |
+| `header` | `setShowsHeader(_:)` on the overlay: title and description at the top |
+| `transparent` | `setTransparentBackground(_:)`: clear backdrop instead of black |
+| `showDefaultPoster` | `setShowsDefaultPoster(_:)`: `false` leaves the view empty without a poster |
+| `baseUrl` | `KinescopeConfig(endpoint:)` |
+| `userAgent` | `KinescopeConfig(userAgent:)` |
+| `onEnterFullScreen` / `onExitFullScreen` | native fullscreen |
+
+`referer`, `baseUrl` and `userAgent` go to `KinescopeConfig`, which is global in the SDK: with several players on screen the last created one sets them.
 
 `playsinline: false` opens native fullscreen once the video has loaded.
 
 `controls: false` hides the native option buttons (settings, fullscreen, PiP, AirPlay, subtitles, download).
 
-Iframe-only options (`header`, `speedbtn`, `watermark`, `baseUrl`, …) are ignored. `userAgent` is ignored here and on Web. See [api.md](api.md).
+Not applied on iOS: `speedbtn`, `disableFiles`, `preload`. See [api.md](api.md).
+
+### Watermark
+
+The watermark comes from the server: KinescopeSDK 1.0.4 reads it from the video metadata and draws it over the picture, in fullscreen and with pinch zoom too. Text, mode (`random` / `stripes`), scale, blinking and color are set in the Kinescope dashboard. No code is needed, and `PlayerParameters.watermark` is not used on iOS.
 
 ### DRM Authorization Backend
 
@@ -118,7 +169,7 @@ parameters: const PlayerParameters(
 
 ---
 
-## Native UI (1.0.3)
+## Native UI (1.0.4)
 
 Chrome is drawn by `KinescopeSDK`, not a Flutter overlay.
 
@@ -126,7 +177,8 @@ Chrome is drawn by `KinescopeSDK`, not a Flutter overlay.
 | --- | --- |
 | **Play / Pause** | Center control and the timeline |
 | **Fullscreen** | Native fullscreen controller. Orientation follows the video |
-| **Settings** | Quality, speed, scale. The gear stays plain below 720, shows **HD** from 720 through 1440, and **4K** from 2160. The cutoff is inside KinescopeSDK 1.0.3 |
+| **Seek taps** | Double tap on the left or right half seeks 10 s; taps within 1.5 s add up |
+| **Settings** | Quality (including **Audio** when the stream has a separate audio rendition), speed, scale. The gear stays plain below 720, shows **HD** from 720 through 1440, and **4K** from 2160. The cutoff is inside KinescopeSDK 1.0.4 |
 | **Subtitles** | Own button when the video has them, and a row in settings |
 | **Chapters** | Own button when the video has them |
 | **PiP** | System PiP button when `AVPictureInPictureController` is available |

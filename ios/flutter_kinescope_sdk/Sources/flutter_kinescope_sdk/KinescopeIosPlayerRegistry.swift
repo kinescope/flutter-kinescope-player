@@ -10,6 +10,20 @@ struct KinescopeIosPlayerOptions {
     let playsinline: Bool
     let drmAuthToken: String?
     let referer: String?
+    // KinescopeSDK 1.0.4: web embed parameters.
+    let startTime: TimeInterval?
+    let doNotTrack: Bool
+    let autopause: Bool
+    let background: Bool
+    let autofocus: Bool
+    let externalId: String?
+    /// `nil` keeps the SDK default (subtitles off until the viewer turns them on).
+    let texttrack: Bool?
+    let showsHeader: Bool
+    let showsDefaultPoster: Bool
+    let transparentBackground: Bool
+    let endpoint: String?
+    let userAgent: String?
 
     init(args: [String: Any]?) {
         autoplay = args?["autoplay"] as? Bool ?? false
@@ -21,7 +35,43 @@ struct KinescopeIosPlayerOptions {
         drmAuthToken = (token?.isEmpty == false) ? token : nil
         let refererValue = (args?["referer"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         referer = (refererValue?.isEmpty == false) ? refererValue : nil
+        if let seconds = (args?["t"] as? NSNumber)?.doubleValue, seconds > 0 {
+            startTime = seconds
+        } else {
+            startTime = nil
+        }
+        doNotTrack = args?["dnt"] as? Bool ?? false
+        autopause = args?["autopause"] as? Bool ?? false
+        background = args?["background"] as? Bool ?? false
+        autofocus = args?["autofocus"] as? Bool ?? false
+        externalId = kinescopeNonEmpty(args?["externalId"])
+        texttrack = args?["texttrack"] as? Bool
+        showsHeader = args?["header"] as? Bool ?? true
+        showsDefaultPoster = args?["showDefaultPoster"] as? Bool ?? true
+        transparentBackground = args?["transparent"] as? Bool ?? false
+        endpoint = kinescopeNonEmpty(args?["baseUrl"])
+        userAgent = kinescopeNonEmpty(args?["userAgent"])
     }
+
+    /// Layout of the `KinescopePlayerView` for these options.
+    var viewConfiguration: KinescopePlayerViewConfiguration {
+        var builder = KinescopePlayerViewConfiguration.builder()
+            .setShowsDefaultPoster(showsDefaultPoster)
+            .setTransparentBackground(transparentBackground)
+        if !showsHeader {
+            builder = builder.setOverlay(
+                KinescopePlayerOverlayConfiguration.builder()
+                    .setShowsHeader(false)
+                    .build()
+            )
+        }
+        return builder.build()
+    }
+}
+
+func kinescopeNonEmpty(_ raw: Any?) -> String? {
+    let value = (raw as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+    return (value?.isEmpty == false) ? value : nil
 }
 
 final class KinescopeIosPlayerRegistry {
@@ -75,7 +125,13 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
             config: KinescopePlayerConfig(
                 videoId: videoId,
                 looped: options.loop,
-                drmAuthToken: options.drmAuthToken
+                drmAuthToken: options.drmAuthToken,
+                externalId: options.externalId,
+                doNotTrack: options.doNotTrack,
+                autopause: options.autopause,
+                startTime: options.startTime,
+                background: options.background,
+                autofocus: options.autofocus
             )
         )
         replacePlayer(next)
@@ -117,31 +173,12 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
     }
 
     var isFullscreen: Bool {
-        guard let playerView else {
-            return false
-        }
-        var responder: UIResponder? = playerView
-        while let current = responder {
-            if current is KinescopeFullscreenViewController {
-                return true
-            }
-            responder = current.next
-        }
-        guard let root = playerView.window?.rootViewController else {
-            return false
-        }
-        var top = root
-        while let presented = top.presentedViewController {
-            top = presented
-        }
-        return top is KinescopeFullscreenViewController
+        player?.isFullscreen ?? false
     }
 
+    /// 1.0.4: `enterFullscreen()` no longer toggles, so closing goes through `exitFullscreen()`.
     func exitFullscreen() {
-        guard isFullscreen else {
-            return
-        }
-        player?.enterFullscreen()
+        player?.exitFullscreen()
     }
 
     func play() {
@@ -257,6 +294,14 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
 
     private func applyOptions(to player: KinescopeVideoPlayer) {
         player.setLoop(enabled: options.loop)
+        switch options.texttrack {
+        case true?:
+            player.enableSubtitles()
+        case false?:
+            player.disableSubtitles()
+        case nil:
+            break
+        }
         if options.muted {
             player.isMuted = true
             player.setVolume(0)

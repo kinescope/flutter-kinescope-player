@@ -53,7 +53,7 @@ class PlayerParameters {
 
   /// Whether to show the built-in default poster when metadata has no poster URL.
   ///
-  /// Android native only (kotlin-kinescope-player 0.1.5+). Default is `true`.
+  /// Android (kotlin-kinescope-player 0.1.5+) and iOS (KinescopeSDK 1.0.4+). Default is `true`.
   final bool? showDefaultPoster;
 
   /// HTTP `Referer` for metadata / DRM requests when the video has **domain restrictions**.

@@ -20,7 +20,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_kinescope_sdk/src/kinescope_player_controller.dart';
 import 'package:flutter_kinescope_sdk/src/platform/kinescope_android_bridge.dart';
-import 'package:flutter_kinescope_sdk/src/platform/kinescope_player_options.dart';
+import 'package:flutter_kinescope_sdk/src/platform/kinescope_ios_player_options.dart';
 import 'package:flutter_kinescope_sdk/src/player/kinescope_android_fullscreen.dart';
 
 const _viewType = 'kinescope-player-view';
@@ -54,7 +54,7 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
 
   Future<void> _initializePlayer() async {
     final playerId = await _bridge.createPlayer(
-      kinescopePlayerOptionsMap(widget.controller.parameters),
+      kinescopeIosPlayerOptionsMap(widget.controller.parameters),
     );
 
     if (!mounted) {

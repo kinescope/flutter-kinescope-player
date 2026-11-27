@@ -1,0 +1,55 @@
+// Copyright (c) 2021-present, Kinescope
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import 'package:flutter_kinescope_sdk/src/data/player_parameters.dart';
+import 'package:flutter_kinescope_sdk/src/platform/kinescope_player_options.dart';
+
+/// Options for the iOS native player (KinescopeSDK 1.0.4).
+///
+/// The shared native map plus the web embed parameters KinescopeSDK 1.0.4
+/// supports natively. Kept apart from [kinescopePlayerOptionsMap] so the
+/// Android options stay as they are.
+Map<String, dynamic> kinescopeIosPlayerOptionsMap(PlayerParameters parameters) {
+  final options = kinescopePlayerOptionsMap(parameters);
+
+  void putBool(String key, bool? value) {
+    if (value != null) {
+      options[key] = value;
+    }
+  }
+
+  void putString(String key, String? value) {
+    final trimmed = value?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) {
+      options[key] = trimmed;
+    }
+  }
+
+  putBool('dnt', parameters.dnt);
+  putBool('autopause', parameters.autopause);
+  putBool('background', parameters.background);
+  putBool('autofocus', parameters.autofocus);
+  putBool('header', parameters.header);
+  putBool('transparent', parameters.transparent);
+  putString('externalId', parameters.externalId);
+  putString('baseUrl', parameters.baseUrl);
+  putString('userAgent', parameters.userAgent);
+
+  final t = parameters.t;
+  if (t != null && t > 0) {
+    options['t'] = t;
+  }
+
+  return options;
+}
