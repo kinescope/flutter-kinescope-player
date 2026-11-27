@@ -22,6 +22,9 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         let instance = FlutterKinescopeSdkPlugin()
+        kinescopeFlutterAssetKey = { asset in
+            registrar.lookupKey(forAsset: asset)
+        }
         let channel = FlutterMethodChannel(
             name: "flutter_kinescope_sdk",
             binaryMessenger: registrar.messenger()

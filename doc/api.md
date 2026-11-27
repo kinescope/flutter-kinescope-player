@@ -79,7 +79,7 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `referer` | HTTP `Referer` for dashboard **domain restrictions**. Must match an allow-listed domain. Does not open embedding on other sites. | `https://kinescope.io/` | ✓ | ✓ | — |
 | `autofocus` | Set focus to the player. iOS: a hardware keyboard controls it (space, arrows). | embed | — | ✓ | ✓ |
 | `autopause` | Pause when another player with `autopause` starts. | embed | — | ✓ | ✓ |
-| `preload` | Preload video metadata. | embed | — | — | ✓ |
+| `preload` | Preload video metadata. iOS: `true` buffers ahead (`auto`), `false` keeps a short buffer (`none`). | embed | — | ✓ | ✓ |
 | `externalId` | String that represents a user on an external system (analytics). iOS: `Session.ExternalID`. | `''` | — | ✓ | ✓ |
 | `baseUrl` | Custom host. iOS: `KinescopeConfig(endpoint:)`, global for all players. | — | — | ✓ | ✓ |
 | `dnt` | Disable sent analytics. | embed | — | ✓ | ✓ |
@@ -91,6 +91,14 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `disableFiles` | Hide additional materials. | embed | — | — | ✓ |
 | `watermark` | Watermark via [`WatermarkParameters`](#watermarkparameters) (`mode`, `text`). iOS draws the watermark set in the Kinescope dashboard (KinescopeSDK 1.0.4) and ignores these values. | empty | — | server | ✓ |
 | `userAgent` | HTTP User-Agent. iOS: `KinescopeConfig(userAgent:)`, global for all players. Android and Web do not apply it. | — | — | ✓ | — |
+| `allowsBackgroundPlayback` | Keep the sound playing in the background. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
+| `fullscreenOnRotate` | Fullscreen on landscape rotation, apart from the fullscreen button. Unset follows the button. | unset | — | ✓ | — |
+| `nowPlaying` | Lock Screen and Control Center controls. One player at a time. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
+| `showPlayPauseButton` | Play/pause button in the middle of the player. | `true` | — | ✓ | — |
+| `showTimeline` | Seek bar. | `true` | — | ✓ | — |
+| `showTimeIndicator` | Current time and duration. | `true` | — | ✓ | — |
+| `defaultPosterAsset` | Flutter asset in place of the built-in poster. | — | — | ✓ | — |
+| `liveAwaitingCoverAsset` | Flutter asset shown before a live broadcast starts. | — | — | ✓ | — |
 | `onEnterFullScreen` | Callback when entering fullscreen. | — | ✓ | ✓ | ✓ |
 | `onExitFullScreen` | Callback when exiting fullscreen. | — | ✓ | ✓ | ✓ |
 | `onEnterPictureInPicture` | Callback when entering PiP. iOS PiP is the system button and does not call this. | — | ✓ | — | — |

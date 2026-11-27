@@ -24,6 +24,17 @@ struct KinescopeIosPlayerOptions {
     let transparentBackground: Bool
     let endpoint: String?
     let userAgent: String?
+    let allowsBackgroundPlayback: Bool
+    /// `nil` keeps the SDK default: rotation follows the fullscreen button.
+    let fullscreenOnRotate: Bool?
+    let nowPlayingEnabled: Bool
+    /// `none`, `metadata` or `auto` for `setPreload(_:)`. `nil` keeps the SDK default.
+    let preload: String?
+    let showsPlayPauseButton: Bool
+    let showsTimeline: Bool
+    let showsTimeIndicator: Bool
+    let defaultPoster: UIImage?
+    let liveAwaitingCover: UIImage?
 
     init(args: [String: Any]?) {
         autoplay = args?["autoplay"] as? Bool ?? false
@@ -51,6 +62,22 @@ struct KinescopeIosPlayerOptions {
         transparentBackground = args?["transparent"] as? Bool ?? false
         endpoint = kinescopeNonEmpty(args?["baseUrl"])
         userAgent = kinescopeNonEmpty(args?["userAgent"])
+        allowsBackgroundPlayback = args?["allowsBackgroundPlayback"] as? Bool ?? false
+        fullscreenOnRotate = args?["fullscreenOnRotate"] as? Bool
+        nowPlayingEnabled = args?["nowPlaying"] as? Bool ?? false
+        switch args?["preload"] as? Bool {
+        case true?:
+            preload = "auto"
+        case false?:
+            preload = "none"
+        case nil:
+            preload = nil
+        }
+        showsPlayPauseButton = args?["showPlayPauseButton"] as? Bool ?? true
+        showsTimeline = args?["showTimeline"] as? Bool ?? true
+        showsTimeIndicator = args?["showTimeIndicator"] as? Bool ?? true
+        defaultPoster = kinescopeFlutterImage(args?["defaultPosterAsset"])
+        liveAwaitingCover = kinescopeFlutterImage(args?["liveAwaitingCoverAsset"])
     }
 
     /// Layout of the `KinescopePlayerView` for these options.
@@ -58,15 +85,46 @@ struct KinescopeIosPlayerOptions {
         var builder = KinescopePlayerViewConfiguration.builder()
             .setShowsDefaultPoster(showsDefaultPoster)
             .setTransparentBackground(transparentBackground)
-        if !showsHeader {
+            .setDefaultPoster(defaultPoster)
+            .setLiveAwaitingCover(liveAwaitingCover)
+        if let fullscreenOnRotate {
+            builder = builder.setFullscreenOnRotate(fullscreenOnRotate)
+        }
+        if !showsHeader || !showsPlayPauseButton {
             builder = builder.setOverlay(
                 KinescopePlayerOverlayConfiguration.builder()
-                    .setShowsHeader(false)
+                    .setShowsHeader(showsHeader)
+                    .setShowsPlayPauseButton(showsPlayPauseButton)
+                    .build()
+            )
+        }
+        if !showsTimeline || !showsTimeIndicator {
+            builder = builder.setControlPanel(
+                KinescopeControlPanelConfiguration.builder()
+                    .setShowsTimeline(showsTimeline)
+                    .setShowsTimeIndicator(showsTimeIndicator)
                     .build()
             )
         }
         return builder.build()
     }
+}
+
+/// Resolves Flutter asset keys (`assets/poster.png`) to files in the app bundle.
+/// Set by the plugin on registration.
+var kinescopeFlutterAssetKey: ((String) -> String)?
+
+/// Image from a Flutter asset declared in the app `pubspec.yaml`.
+func kinescopeFlutterImage(_ raw: Any?) -> UIImage? {
+    guard let asset = kinescopeNonEmpty(raw) else {
+        return nil
+    }
+    let key = kinescopeFlutterAssetKey?(asset) ?? asset
+    if let path = Bundle.main.path(forResource: key, ofType: nil),
+       let image = UIImage(contentsOfFile: path) {
+        return image
+    }
+    return UIImage(named: asset)
 }
 
 func kinescopeNonEmpty(_ raw: Any?) -> String? {
@@ -129,6 +187,7 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
                 externalId: options.externalId,
                 doNotTrack: options.doNotTrack,
                 autopause: options.autopause,
+                allowsBackgroundPlayback: options.allowsBackgroundPlayback,
                 startTime: options.startTime,
                 background: options.background,
                 autofocus: options.autofocus
@@ -163,6 +222,7 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
     }
 
     func teardown() {
+        player?.isNowPlayingEnabled = false
         player?.pause()
         player?.stop()
         if let playerView {
@@ -246,6 +306,10 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
             return
         }
         emitStatus("ready")
+        // Needs the current item, so it goes after the load.
+        if let preload = options.preload {
+            player?.setPreload(preload)
+        }
         if !options.autoplay {
             player?.pause()
         }
@@ -286,6 +350,7 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         if let playerView {
             player?.detach(view: playerView)
         }
+        player?.isNowPlayingEnabled = false
         player?.pause()
         player?.stop()
         player = next
@@ -294,6 +359,10 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
 
     private func applyOptions(to player: KinescopeVideoPlayer) {
         player.setLoop(enabled: options.loop)
+        if options.allowsBackgroundPlayback || options.nowPlayingEnabled {
+            kinescopeActivatePlaybackAudioSession()
+        }
+        player.isNowPlayingEnabled = options.nowPlayingEnabled
         switch options.texttrack {
         case true?:
             player.enableSubtitles()
@@ -337,4 +406,15 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
             }
         }
     }
+}
+
+/// Background playback and Now Playing need the `playback` category.
+/// The app still needs the Audio background mode in `Info.plist`.
+func kinescopeActivatePlaybackAudioSession() {
+    let session = AVAudioSession.sharedInstance()
+    guard session.category != .playback else {
+        return
+    }
+    try? session.setCategory(.playback, mode: .moviePlayback)
+    try? session.setActive(true)
 }

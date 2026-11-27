@@ -133,6 +133,13 @@ Native player applies:
 | `showDefaultPoster` | `setShowsDefaultPoster(_:)`: `false` leaves the view empty without a poster |
 | `baseUrl` | `KinescopeConfig(endpoint:)` |
 | `userAgent` | `KinescopeConfig(userAgent:)` |
+| `preload` | `setPreload(_:)` after load: `true` → `auto`, `false` → `none` |
+| `allowsBackgroundPlayback` | `KinescopePlayerConfig(allowsBackgroundPlayback:)` |
+| `fullscreenOnRotate` | `setFullscreenOnRotate(_:)` |
+| `nowPlaying` | `KinescopeVideoPlayer.isNowPlayingEnabled` |
+| `showPlayPauseButton` | `setShowsPlayPauseButton(_:)` on the overlay |
+| `showTimeline`, `showTimeIndicator` | `setShowsTimeline(_:)`, `setShowsTimeIndicator(_:)` on the control panel |
+| `defaultPosterAsset`, `liveAwaitingCoverAsset` | `setDefaultPoster(_:)`, `setLiveAwaitingCover(_:)` from a Flutter asset |
 | `onEnterFullScreen` / `onExitFullScreen` | native fullscreen |
 
 `referer`, `baseUrl` and `userAgent` go to `KinescopeConfig`, which is global in the SDK: with several players on screen the last created one sets them.
@@ -141,7 +148,33 @@ Native player applies:
 
 `controls: false` hides the native option buttons (settings, fullscreen, PiP, AirPlay, subtitles, download).
 
-Not applied on iOS: `speedbtn`, `disableFiles`, `preload`. See [api.md](api.md).
+Not applied on iOS: `speedbtn`, `disableFiles`. See [api.md](api.md).
+
+### Background playback and Lock Screen
+
+```dart
+parameters: const PlayerParameters(
+  allowsBackgroundPlayback: true,
+  nowPlaying: true,
+),
+```
+
+The plugin switches the audio session to the `playback` category. The app needs the Audio background mode in `Info.plist` (the same `UIBackgroundModes` → `audio` key as in [Picture-in-Picture](#picture-in-picture)), otherwise iOS stops the sound in the background. Turn `nowPlaying` on for one player at a time.
+
+### Hiding controls and own images
+
+```dart
+parameters: const PlayerParameters(
+  showPlayPauseButton: false,
+  showTimeline: false,
+  showTimeIndicator: false,
+  fullscreenOnRotate: true,
+  defaultPosterAsset: 'assets/poster.png',
+  liveAwaitingCoverAsset: 'assets/live_soon.jpg',
+),
+```
+
+The images are Flutter assets: list them under `flutter: assets:` in the app `pubspec.yaml`.
 
 ### Watermark
 

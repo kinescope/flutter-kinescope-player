@@ -64,6 +64,52 @@ class PlayerParameters {
   /// This does not open embedding on other sites.
   final String? referer;
 
+  /// Keep the sound playing when the app goes to the background.
+  ///
+  /// iOS only (KinescopeSDK 1.0.4+). The plugin switches the audio session to
+  /// the `playback` category; the app needs `audio` in `UIBackgroundModes`.
+  final bool? allowsBackgroundPlayback;
+
+  /// Open fullscreen when the phone turns to landscape, whether or not the
+  /// fullscreen button is shown. `false` turns rotation off.
+  ///
+  /// iOS only (KinescopeSDK 1.0.4+). Unset: rotation follows the fullscreen button.
+  final bool? fullscreenOnRotate;
+
+  /// Show the video on the Lock Screen and in Control Center, with play, pause,
+  /// ±10 s and scrubbing. Turn it on for one player at a time.
+  ///
+  /// iOS only. Needs `audio` in `UIBackgroundModes`, like [allowsBackgroundPlayback].
+  final bool? nowPlaying;
+
+  /// Show the play/pause button in the middle of the player. Default is `true`.
+  ///
+  /// iOS only (KinescopeSDK 1.0.4+).
+  final bool? showPlayPauseButton;
+
+  /// Show the seek bar. Default is `true`.
+  ///
+  /// iOS only (KinescopeSDK 1.0.4+).
+  final bool? showTimeline;
+
+  /// Show the current time and duration. Default is `true`.
+  ///
+  /// iOS only (KinescopeSDK 1.0.4+).
+  final bool? showTimeIndicator;
+
+  /// Flutter asset (for example `assets/poster.png`) shown in place of the
+  /// built-in poster when the video has none or it fails to load.
+  /// Ignored when [showDefaultPoster] is `false`.
+  ///
+  /// iOS only (KinescopeSDK 1.0.4+). Declare the asset in the app `pubspec.yaml`.
+  final String? defaultPosterAsset;
+
+  /// Flutter asset shown while a live broadcast has not started, in place of
+  /// the built-in cover.
+  ///
+  /// iOS only (KinescopeSDK 1.0.4+). Declare the asset in the app `pubspec.yaml`.
+  final String? liveAwaitingCoverAsset;
+
   const PlayerParameters({
     this.autofocus,
     this.autoplay,
@@ -86,6 +132,14 @@ class PlayerParameters {
     this.drmAuthToken,
     this.showDefaultPoster,
     this.referer,
+    this.allowsBackgroundPlayback,
+    this.fullscreenOnRotate,
+    this.nowPlaying,
+    this.showPlayPauseButton,
+    this.showTimeline,
+    this.showTimeIndicator,
+    this.defaultPosterAsset,
+    this.liveAwaitingCoverAsset,
     this.disableFiles,
     this.watermark = const WatermarkParameters(),
     this.onEnterFullScreen,

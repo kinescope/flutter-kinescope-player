@@ -45,6 +45,15 @@ Map<String, dynamic> kinescopeIosPlayerOptionsMap(PlayerParameters parameters) {
   putString('externalId', parameters.externalId);
   putString('baseUrl', parameters.baseUrl);
   putString('userAgent', parameters.userAgent);
+  putBool('preload', parameters.preload);
+  putBool('allowsBackgroundPlayback', parameters.allowsBackgroundPlayback);
+  putBool('fullscreenOnRotate', parameters.fullscreenOnRotate);
+  putBool('nowPlaying', parameters.nowPlaying);
+  putBool('showPlayPauseButton', parameters.showPlayPauseButton);
+  putBool('showTimeline', parameters.showTimeline);
+  putBool('showTimeIndicator', parameters.showTimeIndicator);
+  putString('defaultPosterAsset', parameters.defaultPosterAsset);
+  putString('liveAwaitingCoverAsset', parameters.liveAwaitingCoverAsset);
 
   final t = parameters.t;
   if (t != null && t > 0) {
