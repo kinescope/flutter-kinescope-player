@@ -52,8 +52,18 @@ Map<String, dynamic> kinescopeIosPlayerOptionsMap(PlayerParameters parameters) {
   putBool('showPlayPauseButton', parameters.showPlayPauseButton);
   putBool('showTimeline', parameters.showTimeline);
   putBool('showTimeIndicator', parameters.showTimeIndicator);
+  putBool('showOptionsButton', parameters.showOptionsButton);
+  putBool('showFullscreenButton', parameters.showFullscreenButton);
+  putBool('showChaptersButton', parameters.showChaptersButton);
+  putBool('showSubtitlesButton', parameters.showSubtitlesButton);
+  putBool('disableFiles', parameters.disableFiles);
   putString('defaultPosterAsset', parameters.defaultPosterAsset);
   putString('liveAwaitingCoverAsset', parameters.liveAwaitingCoverAsset);
+
+  final accentColor = parameters.accentColor;
+  if (accentColor != null) {
+    options['accentColor'] = accentColor.toARGB32();
+  }
 
   final t = parameters.t;
   if (t != null && t > 0) {

@@ -137,7 +137,11 @@ Native player applies:
 | `allowsBackgroundPlayback` | `KinescopePlayerConfig(allowsBackgroundPlayback:)` |
 | `fullscreenOnRotate` | `setFullscreenOnRotate(_:)` |
 | `nowPlaying` | `KinescopeVideoPlayer.isNowPlayingEnabled` |
+| `controls: false` | no overlay and no control panel (`setOverlay(nil)`, `setControlPanel(nil)`), all option buttons off |
 | `showPlayPauseButton` | `setShowsPlayPauseButton(_:)` on the overlay |
+| `showOptionsButton`, `showFullscreenButton`, `showChaptersButton`, `showSubtitlesButton` | `disableOptions(_:)`: `.more` + `.settings`, `.fullscreen`, `.chapters`, `.subtitles` |
+| `disableFiles` | `disableOptions(_:)` with `.attachments` |
+| `accentColor` | timeline `setActiveColor(_:)` and overlay `setPlayBackgroundColor(_:)` |
 | `showTimeline`, `showTimeIndicator` | `setShowsTimeline(_:)`, `setShowsTimeIndicator(_:)` on the control panel |
 | `defaultPosterAsset`, `liveAwaitingCoverAsset` | `setDefaultPoster(_:)`, `setLiveAwaitingCover(_:)` from a Flutter asset |
 | `onEnterFullScreen` / `onExitFullScreen` | native fullscreen |
@@ -146,9 +150,19 @@ Native player applies:
 
 `playsinline: false` opens native fullscreen once the video has loaded.
 
-`controls: false` hides the native option buttons (settings, fullscreen, PiP, AirPlay, subtitles, download).
+`controls: false` hides everything: play/pause, seek bar, time, header and option buttons. Drive the player from `KinescopePlayerController` (`play`, `pause`, `seekTo`, `enterFullscreen`, …).
 
-Not applied on iOS: `speedbtn`, `disableFiles`. See [api.md](api.md).
+### Fullscreen from code
+
+```dart
+controller.enterFullscreen();
+controller.exitFullscreen();
+if (controller.isFullscreen) { … }
+```
+
+Works with `controls: false` and `showFullscreenButton: false` too. `onEnterFullScreen` / `onExitFullScreen` fire as with the button.
+
+Not applied on iOS: `speedbtn` (speed lives inside the settings menu in KinescopeSDK and cannot be hidden on its own). See [api.md](api.md).
 
 ### Background playback and Lock Screen
 
@@ -165,7 +179,9 @@ The plugin switches the audio session to the `playback` category. The app needs 
 
 ```dart
 parameters: const PlayerParameters(
+  accentColor: Color(0xFF6262FC),
   showPlayPauseButton: false,
+  showChaptersButton: false,
   showTimeline: false,
   showTimeIndicator: false,
   fullscreenOnRotate: true,

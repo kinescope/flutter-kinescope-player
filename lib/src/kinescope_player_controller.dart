@@ -110,6 +110,24 @@ class KinescopePlayerController {
     controllerProxy.unmute();
   }
 
+  /// Opens native fullscreen. Works with `controls: false` too.
+  ///
+  /// iOS. Does nothing on Android and Web for now.
+  /// [PlayerParameters.onEnterFullScreen] is called once fullscreen opens.
+  void enterFullscreen() {
+    controllerProxy.enterFullscreen();
+  }
+
+  /// Closes native fullscreen. Does nothing when the player is inline.
+  ///
+  /// iOS. Does nothing on Android and Web for now.
+  void exitFullscreen() {
+    controllerProxy.exitFullscreen();
+  }
+
+  /// `true` while the native player is in fullscreen (iOS).
+  bool get isFullscreen => controllerProxy.isFullscreen;
+
   /// Close [statusController] and [timeUpdateController] stream.
   void dispose() {
     statusController.close();

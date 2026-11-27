@@ -77,7 +77,9 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       ..setSeekToCallback(_proxySeekTo)
       ..setSetVolumeCallback(_proxySetVolume)
       ..setMuteCallback(_proxyMute)
-      ..setUnuteCallback(_proxyUnmute);
+      ..setUnuteCallback(_proxyUnmute)
+      ..setEnterFullscreenCallback(_proxyEnterFullscreen)
+      ..setExitFullscreenCallback(_proxyExitFullscreen);
 
     await _bridge.loadVideo(playerId, widget.controller.videoId);
   }
@@ -90,12 +92,14 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       }
       parameters.onEnterFullScreen?.call();
       setState(() => _isFullscreen = true);
+      widget.controller.controllerProxy.isFullscreen = true;
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     } else if (call.method == 'onExitFullscreen') {
       if (!mounted) {
         return;
       }
       setState(() => _isFullscreen = false);
+      widget.controller.controllerProxy.isFullscreen = false;
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       parameters.onExitFullScreen?.call();
     }
@@ -196,6 +200,22 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
     _bridge.mute(playerId);
   }
 
+  void _proxyEnterFullscreen() {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return;
+    }
+    _bridge.enterFullscreen(playerId);
+  }
+
+  void _proxyExitFullscreen() {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return;
+    }
+    _bridge.exitFullscreen(playerId);
+  }
+
   void _proxyUnmute() {
     final playerId = _playerId;
     if (playerId == null) {
@@ -236,6 +256,10 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
     }
     _playerEventsSubscription?.cancel();
     _methodChannel.setMethodCallHandler(null);
+    widget.controller.controllerProxy
+      ..isFullscreen = false
+      ..setEnterFullscreenCallback(null)
+      ..setExitFullscreenCallback(null);
     final playerId = _playerId;
     if (playerId != null) {
       _bridge.disposePlayer(playerId);

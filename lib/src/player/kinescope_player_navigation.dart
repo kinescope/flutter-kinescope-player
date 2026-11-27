@@ -30,6 +30,29 @@ class ControllerProxy {
   SetVolumeCallback? _setVolumeCallback;
   GetCurrentTimeCallback? _getCurrentTimeCallback;
   GetDurationCallback? _getDurationCallback;
+  MethodCallback? _enterFullscreenCallback;
+  MethodCallback? _exitFullscreenCallback;
+
+  /// Set by the platform widget on native fullscreen enter / exit.
+  bool isFullscreen = false;
+
+  void enterFullscreen() {
+    _enterFullscreenCallback?.call();
+  }
+
+  void exitFullscreen() {
+    _exitFullscreenCallback?.call();
+  }
+
+  // ignore: use_setters_to_change_properties
+  void setEnterFullscreenCallback(MethodCallback? callback) {
+    _enterFullscreenCallback = callback;
+  }
+
+  // ignore: use_setters_to_change_properties
+  void setExitFullscreenCallback(MethodCallback? callback) {
+    _exitFullscreenCallback = callback;
+  }
 
   void loadVideo(String videoId) {
     final callback = _loadVideoCallback;

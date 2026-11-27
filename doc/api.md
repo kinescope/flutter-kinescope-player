@@ -52,6 +52,9 @@ controller.timeUpdateStream.listen((update) {
 | `mute()` | Mutes the player. | ✓ | ✓ | ✓ |
 | `unmute()` | Unmutes the player. | ✓ | ✓ | ✓ |
 | `setVolume(double volume)` | Sets volume `0.0`–`1.0`. Web forwards it to the embed JS player. | ✓ | ✓ | ✓ |
+| `enterFullscreen()` | Opens native fullscreen, also with `controls: false` or without the fullscreen button. | — | ✓ | — |
+| `exitFullscreen()` | Closes native fullscreen. | — | ✓ | — |
+| `isFullscreen` | `true` while the native player is in fullscreen. | — | ✓ | — |
 | `dispose()` | Closes status and time-update streams. | ✓ | ✓ | ✓ |
 
 ---
@@ -73,7 +76,7 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `loop` | Replay from the start when playback ends. | `false` | ✓ | ✓ | ✓ |
 | `playsinline` | Stay inline. On iOS, `false` opens native fullscreen after the video loads. Android forwards the flag to the native player. | `true` | ✓ | ✓ | ✓ |
 | `texttrack` | Turn subtitles on at load when the video has them. iOS: `true` turns on the first track, `false` turns subtitles off. | unset | ✓ | ✓ | ✓ |
-| `controls` | Show controls. Android toggles play, seek, duration, options, fullscreen, and chapters. iOS `false` hides settings, fullscreen, PiP, AirPlay, subtitles, and download. | `true` | ✓ | ✓ | ✓ |
+| `controls` | Show controls. Android toggles play, seek, duration, options, fullscreen, and chapters. iOS `false` hides the overlay and the control panel entirely (play/pause, seek bar, time, option buttons). | `true` | ✓ | ✓ | ✓ |
 | `drmAuthToken` | Authorization Backend token for DRM. Android: native options. iOS: metadata request (`KinescopePlayerConfig`). Web: `?drmauthtoken=` on the video URL. | — | ✓ | ✓ | ✓ |
 | `showDefaultPoster` | Built-in poster when metadata has no poster URL. | `true` | ✓ | ✓ | — |
 | `referer` | HTTP `Referer` for dashboard **domain restrictions**. Must match an allow-listed domain. Does not open embedding on other sites. | `https://kinescope.io/` | ✓ | ✓ | — |
@@ -88,15 +91,20 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `transparent` | Transparent background color. | embed | — | ✓ | ✓ |
 | `speedbtn` | Visibility of the playback rate button. | embed | — | — | ✓ |
 | `header` | Visibility of the header. | embed | — | ✓ | ✓ |
-| `disableFiles` | Hide additional materials. | embed | — | — | ✓ |
+| `disableFiles` | Hide additional materials. | embed | — | ✓ | ✓ |
 | `watermark` | Watermark via [`WatermarkParameters`](#watermarkparameters) (`mode`, `text`). iOS draws the watermark set in the Kinescope dashboard (KinescopeSDK 1.0.4) and ignores these values. | empty | — | server | ✓ |
 | `userAgent` | HTTP User-Agent. iOS: `KinescopeConfig(userAgent:)`, global for all players. Android and Web do not apply it. | — | — | ✓ | — |
 | `allowsBackgroundPlayback` | Keep the sound playing in the background. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
 | `fullscreenOnRotate` | Fullscreen on landscape rotation, apart from the fullscreen button. Unset follows the button. | unset | — | ✓ | — |
 | `nowPlaying` | Lock Screen and Control Center controls. One player at a time. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
-| `showPlayPauseButton` | Play/pause button in the middle of the player. | `true` | — | ✓ | — |
+| `showPlayPauseButton` | Play/pause button. | `true` | — | ✓ | — |
 | `showTimeline` | Seek bar. | `true` | — | ✓ | — |
 | `showTimeIndicator` | Current time and duration. | `true` | — | ✓ | — |
+| `showOptionsButton` | Settings / options buttons. | `true` | — | ✓ | — |
+| `showFullscreenButton` | Fullscreen button. Fullscreen still opens from `enterFullscreen()`. | `true` | — | ✓ | — |
+| `showChaptersButton` | Chapters button. | `true` | — | ✓ | — |
+| `showSubtitlesButton` | Subtitles button. | `true` | — | ✓ | — |
+| `accentColor` | Seek bar and play button color (`Color`). | — | — | ✓ | — |
 | `defaultPosterAsset` | Flutter asset in place of the built-in poster. | — | — | ✓ | — |
 | `liveAwaitingCoverAsset` | Flutter asset shown before a live broadcast starts. | — | — | ✓ | — |
 | `onEnterFullScreen` | Callback when entering fullscreen. | — | ✓ | ✓ | ✓ |

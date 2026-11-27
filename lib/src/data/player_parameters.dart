@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:ui' show Color;
+
 import 'package:flutter/foundation.dart';
 
 /// Initial Kinescope player parameters
@@ -82,17 +84,18 @@ class PlayerParameters {
   /// iOS only. Needs `audio` in `UIBackgroundModes`, like [allowsBackgroundPlayback].
   final bool? nowPlaying;
 
-  /// Show the play/pause button in the middle of the player. Default is `true`.
+  /// Show the play/pause button. Default is `true`. Ignored when [controls] is `false`.
   ///
   /// iOS only (KinescopeSDK 1.0.4+).
   final bool? showPlayPauseButton;
 
-  /// Show the seek bar. Default is `true`.
+  /// Show the seek bar. Default is `true`. Ignored when [controls] is `false`.
   ///
   /// iOS only (KinescopeSDK 1.0.4+).
   final bool? showTimeline;
 
   /// Show the current time and duration. Default is `true`.
+  /// Ignored when [controls] is `false`.
   ///
   /// iOS only (KinescopeSDK 1.0.4+).
   final bool? showTimeIndicator;
@@ -109,6 +112,34 @@ class PlayerParameters {
   ///
   /// iOS only (KinescopeSDK 1.0.4+). Declare the asset in the app `pubspec.yaml`.
   final String? liveAwaitingCoverAsset;
+
+  /// Show the settings / options buttons. Default is `true`.
+  /// Ignored when [controls] is `false`.
+  ///
+  /// iOS only (KinescopeSDK 1.0.4+).
+  final bool? showOptionsButton;
+
+  /// Show the fullscreen button. Default is `true`. Fullscreen still opens
+  /// from `KinescopePlayerController.enterFullscreen()` and by rotation.
+  ///
+  /// iOS only (KinescopeSDK 1.0.4+).
+  final bool? showFullscreenButton;
+
+  /// Show the chapters button when the video has chapters. Default is `true`.
+  ///
+  /// iOS only (KinescopeSDK 1.0.4+).
+  final bool? showChaptersButton;
+
+  /// Show the subtitles button when the video has subtitles. Default is `true`.
+  ///
+  /// iOS only (KinescopeSDK 1.0.4+).
+  final bool? showSubtitlesButton;
+
+  /// Seek bar and play button color.
+  ///
+  /// iOS only (KinescopeSDK `setActiveColor` on the timeline and the
+  /// play button background).
+  final Color? accentColor;
 
   const PlayerParameters({
     this.autofocus,
@@ -140,6 +171,11 @@ class PlayerParameters {
     this.showTimeIndicator,
     this.defaultPosterAsset,
     this.liveAwaitingCoverAsset,
+    this.showOptionsButton,
+    this.showFullscreenButton,
+    this.showChaptersButton,
+    this.showSubtitlesButton,
+    this.accentColor,
     this.disableFiles,
     this.watermark = const WatermarkParameters(),
     this.onEnterFullScreen,

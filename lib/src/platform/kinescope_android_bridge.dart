@@ -57,6 +57,10 @@ class KinescopeAndroidBridge {
     return _methodChannel.invokeMethod<void>('hidePlayerView', playerId);
   }
 
+  Future<void> enterFullscreen(int playerId) {
+    return _methodChannel.invokeMethod<void>('enterFullscreen', playerId);
+  }
+
   Future<void> exitFullscreen(int playerId) {
     return _methodChannel.invokeMethod<void>('exitFullscreen', playerId);
   }

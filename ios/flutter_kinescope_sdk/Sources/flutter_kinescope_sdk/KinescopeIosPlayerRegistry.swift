@@ -35,6 +35,14 @@ struct KinescopeIosPlayerOptions {
     let showsTimeIndicator: Bool
     let defaultPoster: UIImage?
     let liveAwaitingCover: UIImage?
+    /// Seek bar and play button color.
+    let accentColor: UIColor?
+    let showsOptionsButton: Bool
+    let showsFullscreenButton: Bool
+    let showsChaptersButton: Bool
+    let showsSubtitlesButton: Bool
+    /// `disableFiles`: hides additional materials.
+    let hidesAttachments: Bool
 
     init(args: [String: Any]?) {
         autoplay = args?["autoplay"] as? Bool ?? false
@@ -78,6 +86,36 @@ struct KinescopeIosPlayerOptions {
         showsTimeIndicator = args?["showTimeIndicator"] as? Bool ?? true
         defaultPoster = kinescopeFlutterImage(args?["defaultPosterAsset"])
         liveAwaitingCover = kinescopeFlutterImage(args?["liveAwaitingCoverAsset"])
+        accentColor = kinescopeColor(args?["accentColor"])
+        showsOptionsButton = args?["showOptionsButton"] as? Bool ?? true
+        showsFullscreenButton = args?["showFullscreenButton"] as? Bool ?? true
+        showsChaptersButton = args?["showChaptersButton"] as? Bool ?? true
+        showsSubtitlesButton = args?["showSubtitlesButton"] as? Bool ?? true
+        hidesAttachments = args?["disableFiles"] as? Bool ?? false
+    }
+
+    /// Buttons hidden with `disableOptions(_:)`.
+    var disabledPlayerOptions: [KinescopePlayerOption] {
+        guard controls else {
+            return [.more, .fullscreen, .settings, .attachments, .download, .airPlay, .subtitles, .pip, .chapters]
+        }
+        var disabled: [KinescopePlayerOption] = []
+        if !showsOptionsButton {
+            disabled += [.more, .settings]
+        }
+        if !showsFullscreenButton {
+            disabled.append(.fullscreen)
+        }
+        if !showsChaptersButton {
+            disabled.append(.chapters)
+        }
+        if !showsSubtitlesButton {
+            disabled.append(.subtitles)
+        }
+        if hidesAttachments {
+            disabled.append(.attachments)
+        }
+        return disabled
     }
 
     /// Layout of the `KinescopePlayerView` for these options.
@@ -90,21 +128,35 @@ struct KinescopeIosPlayerOptions {
         if let fullscreenOnRotate {
             builder = builder.setFullscreenOnRotate(fullscreenOnRotate)
         }
-        if !showsHeader || !showsPlayPauseButton {
-            builder = builder.setOverlay(
-                KinescopePlayerOverlayConfiguration.builder()
-                    .setShowsHeader(showsHeader)
-                    .setShowsPlayPauseButton(showsPlayPauseButton)
-                    .build()
-            )
+        guard controls else {
+            // Same as Android: no play/pause, seek bar, time or option buttons.
+            // The player is still driven from KinescopePlayerController.
+            return builder
+                .setOverlay(nil)
+                .setControlPanel(nil)
+                .build()
         }
-        if !showsTimeline || !showsTimeIndicator {
-            builder = builder.setControlPanel(
-                KinescopeControlPanelConfiguration.builder()
-                    .setShowsTimeline(showsTimeline)
-                    .setShowsTimeIndicator(showsTimeIndicator)
-                    .build()
-            )
+        if !showsHeader || !showsPlayPauseButton || accentColor != nil {
+            var overlay = KinescopePlayerOverlayConfiguration.builder()
+                .setShowsHeader(showsHeader)
+                .setShowsPlayPauseButton(showsPlayPauseButton)
+            if let accentColor {
+                overlay = overlay.setPlayBackgroundColor(accentColor)
+            }
+            builder = builder.setOverlay(overlay.build())
+        }
+        if !showsTimeline || !showsTimeIndicator || accentColor != nil {
+            var panel = KinescopeControlPanelConfiguration.builder()
+                .setShowsTimeline(showsTimeline)
+                .setShowsTimeIndicator(showsTimeIndicator)
+            if let accentColor {
+                panel = panel.setTimeline(
+                    KinescopePlayerTimelineConfiguration.builder()
+                        .setActiveColor(accentColor)
+                        .build()
+                )
+            }
+            builder = builder.setControlPanel(panel.build())
         }
         return builder.build()
     }
@@ -125,6 +177,20 @@ func kinescopeFlutterImage(_ raw: Any?) -> UIImage? {
         return image
     }
     return UIImage(named: asset)
+}
+
+/// ARGB integer from Dart `Color.toARGB32()`.
+func kinescopeColor(_ raw: Any?) -> UIColor? {
+    guard let number = raw as? NSNumber else {
+        return nil
+    }
+    let argb = UInt32(truncatingIfNeeded: number.int64Value)
+    return UIColor(
+        red: CGFloat((argb >> 16) & 0xFF) / 255,
+        green: CGFloat((argb >> 8) & 0xFF) / 255,
+        blue: CGFloat(argb & 0xFF) / 255,
+        alpha: CGFloat((argb >> 24) & 0xFF) / 255
+    )
 }
 
 func kinescopeNonEmpty(_ raw: Any?) -> String? {
@@ -234,6 +300,11 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
 
     var isFullscreen: Bool {
         player?.isFullscreen ?? false
+    }
+
+    /// Opens native fullscreen; works without the fullscreen button too.
+    func enterFullscreen() {
+        player?.enterFullscreen()
     }
 
     /// 1.0.4: `enterFullscreen()` no longer toggles, so closing goes through `exitFullscreen()`.
@@ -375,17 +446,9 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
             player.isMuted = true
             player.setVolume(0)
         }
-        if !options.controls {
-            player.disableOptions([
-                .more,
-                .fullscreen,
-                .settings,
-                .attachments,
-                .download,
-                .airPlay,
-                .subtitles,
-                .pip,
-            ])
+        let disabled = options.disabledPlayerOptions
+        if !disabled.isEmpty {
+            player.disableOptions(disabled)
         }
     }
 

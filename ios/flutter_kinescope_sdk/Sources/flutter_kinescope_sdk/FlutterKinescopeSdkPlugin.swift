@@ -109,6 +109,11 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
                 registry.session(playerId)?.hideView()
             }
             result(nil)
+        case "enterFullscreen":
+            if let playerId = playerId(from: call.arguments) {
+                registry.session(playerId)?.enterFullscreen()
+            }
+            result(nil)
         case "exitFullscreen":
             if let playerId = playerId(from: call.arguments) {
                 registry.session(playerId)?.exitFullscreen()
