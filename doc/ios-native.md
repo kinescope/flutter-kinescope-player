@@ -206,6 +206,17 @@ parameters: const PlayerParameters(
 
 Passed as `drmAuthToken` on `KinescopePlayerConfig` before the first load.
 
+### Live and protected live
+
+Pass the live video id like any other. The native player treats a video as live when the metadata has `type: "live"` **or** a `live` object; a running broadcast can come with `type: "vod"`. Live plays from HLS only.
+
+| Protection | iOS |
+| --- | --- |
+| `commercial` | FairPlay, the same as for VOD. Check on a physical device: the simulator has no FairPlay |
+| `free` | AVPlayer fetches the key from the `identity` key tag itself. Not checked yet for fMP4 `cbcs` live |
+
+With `nowPlaying: true`, KinescopeSDK 1.0.4 shows a broadcast that comes with `type: "vod"` as a regular video on the Lock Screen (duration and seeking). Fixed in the next KinescopeSDK release.
+
 ### Domain restrictions
 
 If the video is limited to specific domains in the Kinescope dashboard, set a matching `Referer` before the player is created. The SDK default is `https://kinescope.io/`.
