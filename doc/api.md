@@ -158,5 +158,5 @@ const WatermarkParameters(
 | | |
 | --- | --- |
 | **Android native** | Setup, PiP, offline, chrome → [android-native.md](android-native.md) |
-| **iOS native** | KinescopeSDK 1.0.4, fullscreen, PiP, offline → [ios-native.md](ios-native.md) |
+| **iOS native** | KinescopeSDK 1.0.5, fullscreen, PiP, offline → [ios-native.md](ios-native.md) |
 | **Web embed** | iframe specifics → [embed-webview.md](embed-webview.md) |

@@ -285,7 +285,7 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         Kinescope.shared.setConfig(
             KinescopeConfig(endpoint: endpoint, referer: referer, apiKey: apiKey, userAgent: userAgent)
         )
-        downloads.reattach()
+        // 1.0.5: setConfig keeps the downloaders and their delegates, nothing to re-attach.
     }
 
     func attachOffline(contentId: String, view: KinescopePlayerView) {

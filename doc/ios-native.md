@@ -1,6 +1,6 @@
 # iOS — native player
 
-Native side of the SDK: [`ios-kinescope-player` **1.0.4**](https://github.com/kinescope/ios-kinescope-player) (`KinescopeSDK`) via a `UiKitView`.
+Native side of the SDK: [`ios-kinescope-player` **1.0.5**](https://github.com/kinescope/ios-kinescope-player) (`KinescopeSDK`) via a `UiKitView`.
 
 ← [Home](../README.md) · [Android (native)](android-native.md) · [Web (embed)](embed-webview.md) · [Shared API](api.md)
 
@@ -31,7 +31,7 @@ Deployment target is **iOS 15**. The plugin supports both Swift Package Manager 
 | | Swift Package Manager (recommended) | CocoaPods |
 | --- | --- | --- |
 | What you do | Nothing beyond enabling SPM | Add one line to `ios/Podfile` |
-| How `KinescopeSDK` 1.0.4 arrives | Flutter resolves it from git | From git via the `:git` / `:tag` line below |
+| How `KinescopeSDK` 1.0.5 arrives | Flutter resolves it from git | From git via the `:git` / `:tag` line below |
 
 ### Swift Package Manager (recommended)
 
@@ -41,7 +41,7 @@ If your Flutter version has SPM on by default, there is nothing to do. Otherwise
 flutter config --enable-swift-package-manager
 ```
 
-Flutter then picks up the plugin's `Package.swift`, and `KinescopeSDK` **1.0.4** is resolved from git with no Podfile changes.
+Flutter then picks up the plugin's `Package.swift`, and `KinescopeSDK` **1.0.5** is resolved from git with no Podfile changes.
 
 ### CocoaPods
 
@@ -58,7 +58,7 @@ target 'Runner' do
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 
   # Required by flutter_kinescope_sdk: KinescopeSDK is not on CocoaPods Trunk.
-  pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.4'
+  pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.5'
 end
 
 post_install do |installer|
@@ -116,7 +116,7 @@ KinescopePlayer(
 
 Native player applies:
 
-| `PlayerParameters` | KinescopeSDK 1.0.4 |
+| `PlayerParameters` | KinescopeSDK |
 | --- | --- |
 | `autoplay`, `muted`, `loop`, `controls`, `playsinline` | player setup |
 | `drmAuthToken` | `KinescopePlayerConfig(drmAuthToken:)` |
@@ -194,7 +194,7 @@ The images are Flutter assets: list them under `flutter: assets:` in the app `pu
 
 ### Watermark
 
-The watermark comes from the server: KinescopeSDK 1.0.4 reads it from the video metadata and draws it over the picture, in fullscreen and with pinch zoom too. Text, mode (`random` / `stripes`), scale, blinking and color are set in the Kinescope dashboard. No code is needed, and `PlayerParameters.watermark` is not used on iOS.
+The watermark comes from the server: KinescopeSDK (1.0.4+) reads it from the video metadata and draws it over the picture, in fullscreen and with pinch zoom too. Text, mode (`random` / `stripes`), scale, blinking and color are set in the Kinescope dashboard. No code is needed, and `PlayerParameters.watermark` is not used on iOS.
 
 ### DRM Authorization Backend
 
@@ -212,10 +212,10 @@ Pass the live video id like any other. The native player treats a video as live 
 
 | Protection | iOS |
 | --- | --- |
-| `commercial` | FairPlay, the same as for VOD. Check on a physical device: the simulator has no FairPlay |
+| `commercial` | FairPlay, the same as for VOD (protected live playback improved in 1.0.5). Check on a physical device: the simulator has no FairPlay |
 | `free` | AVPlayer fetches the key from the `identity` key tag itself. Not checked yet for fMP4 `cbcs` live |
 
-With `nowPlaying: true`, KinescopeSDK 1.0.4 shows a broadcast that comes with `type: "vod"` as a regular video on the Lock Screen (duration and seeking). Fixed in the next KinescopeSDK release.
+KinescopeSDK 1.0.5 detects live by the `live` object everywhere: Lock Screen and Control Center (`nowPlaying: true`) show a broadcast as live, without duration and seeking, and live hides chapters. Live has quality choice from the HLS master and **Audio**.
 
 ### Domain restrictions
 
@@ -229,7 +229,7 @@ parameters: const PlayerParameters(
 
 ---
 
-## Native UI (1.0.4)
+## Native UI (1.0.5)
 
 Chrome is drawn by `KinescopeSDK`, not a Flutter overlay.
 
@@ -238,7 +238,7 @@ Chrome is drawn by `KinescopeSDK`, not a Flutter overlay.
 | **Play / Pause** | Center control and the timeline |
 | **Fullscreen** | Native fullscreen controller. Orientation follows the video |
 | **Seek taps** | Double tap on the left or right half seeks 10 s; taps within 1.5 s add up |
-| **Settings** | Quality (including **Audio** when the stream has a separate audio rendition), speed, scale. The gear stays plain below 720, shows **HD** from 720 through 1440, and **4K** from 2160. The cutoff is inside KinescopeSDK 1.0.4 |
+| **Settings** | Quality (including **Audio** when the stream has a separate audio rendition), speed, scale. The gear stays plain below 720, shows **HD** from 720 through 1440, and **4K** from 2160. The cutoff is inside KinescopeSDK |
 | **Subtitles** | Own button when the video has them, and a row in settings |
 | **Chapters** | Own button when the video has them |
 | **PiP** | System PiP button when `AVPictureInPictureController` is available |

@@ -10,7 +10,7 @@ Under the hood there are **three implementations**:
 | Part | Platforms | Engine |
 | ---- | --------- | ------ |
 | **Native** | Android | [`kotlin-kinescope-player` 0.1.5](https://github.com/kinescope/kotlin-kinescope-player) · ExoPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
-| **Native** | iOS | [`ios-kinescope-player` 1.0.4](https://github.com/kinescope/ios-kinescope-player) · AVPlayer · native UI (fullscreen, PiP, settings, offline) |
+| **Native** | iOS | [`ios-kinescope-player` 1.0.5](https://github.com/kinescope/ios-kinescope-player) · AVPlayer · native UI (fullscreen, PiP, settings, offline) |
 | **Embed** | Web | Kinescope iframe / JS API |
 
 ## Documentation
@@ -18,7 +18,7 @@ Under the hood there are **three implementations**:
 | | |
 | --- | --- |
 | [**Android (native)**](doc/android-native.md) | Setup, UI, PiP, orientation, offline / DRM, quality picker |
-| [**iOS (native)**](doc/ios-native.md) | KinescopeSDK 1.0.4, fullscreen, PiP, DRM token, offline |
+| [**iOS (native)**](doc/ios-native.md) | KinescopeSDK 1.0.5, fullscreen, live with DRM, PiP, DRM token, offline |
 | [**Web (embed)**](doc/embed-webview.md) | iframe / JS player, embed parameters |
 | [**Shared API**](doc/api.md) | `KinescopePlayerController`, shared `PlayerParameters` |
 | [Changelog](CHANGELOG.md) | Release history |
@@ -44,7 +44,7 @@ iOS setup (deployment target, SPM / CocoaPods, PiP) → [doc/ios-native.md](doc/
 > **iOS with CocoaPods:** `KinescopeSDK` is not on CocoaPods Trunk, so add this line to the `Runner` target in `ios/Podfile`, otherwise `pod install` fails:
 >
 > ```ruby
-> pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.4'
+> pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.5'
 > ```
 >
 > With Swift Package Manager nothing extra is needed. Details → [doc/ios-native.md](doc/ios-native.md#setup).
