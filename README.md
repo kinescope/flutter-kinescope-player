@@ -73,7 +73,15 @@ cd example
 flutter run
 ```
 
-The demo menu opens the player, sample videos with subtitles and chapters, and offline downloads with a quality picker on Android and iOS.
+The home screen is the same stand layout as the native demo apps: an **API token** card on top, demo screens in sections (Playback, Player features, Protected content), versions at the bottom.
+
+| Section | Screens |
+| --- | --- |
+| Playback | Player (controller buttons, status and time updates), Live (stream by id, including DRM) |
+| Player features | Subtitles, Chapters, Player options (controls, hidden elements, accent color, fullscreen from code) |
+| Protected content | DRM (FairPlay on iOS needs a physical device), Saved videos (API) |
+
+The API key is entered on the device (**ENTER** / **CHANGE** on the token card) and kept there. A build-time default comes from `--dart-define=KINESCOPE_API_KEY=...`.
 
 ## License
 

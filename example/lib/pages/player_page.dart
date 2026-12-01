@@ -15,11 +15,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_kinescope_sdk_example/kinescope_demo_config.dart';
 import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
 
-const initialVideoId = 'sEsxJQ7Hi4QLWwbmZEFfgz';
-const subtitlesVideoId = '4CCHqgs4MkL33akyL7jJtS';
-const chaptersVideoId = 'mMLazQrkPgThuhB7kkzQ69';
+const initialVideoId = DemoSamples.player;
+const subtitlesVideoId = DemoSamples.subtitles;
+const chaptersVideoId = DemoSamples.chapters;
 
 class PlayerPage extends StatefulWidget {
   const PlayerPage({

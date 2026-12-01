@@ -20,6 +20,7 @@ import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await KinescopeDemoConfig.load();
   await KinescopeOfflineDownload.instance.initialize(
     apiKey: KinescopeDemoConfig.apiKey,
   );
@@ -32,7 +33,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Kinescope SDK example',
+      title: 'Kinescope SDK Demo',
       theme: DemoTheme.materialTheme(),
       home: const MenuPage(),
     );

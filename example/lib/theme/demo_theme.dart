@@ -22,6 +22,13 @@ abstract class DemoTheme {
   static const playlistTextPrimary = Color(0xFF111111);
   static const emptyText = Color(0xA3111111);
 
+  // Stand home screen: grouped list, the same layout as the native demo apps.
+  static const groupedBackground = Color(0xFFF2F2F7);
+  static const cardBackground = demoWhite;
+  static const cardPressed = Color(0xFFE5E5EA);
+  static const secondaryText = Color(0x99111111);
+  static const tertiaryText = Color(0x4D111111);
+
   static ThemeData materialTheme() {
     return ThemeData(
       useMaterial3: true,

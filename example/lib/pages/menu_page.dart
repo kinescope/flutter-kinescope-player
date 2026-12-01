@@ -14,87 +14,444 @@
 
 import 'dart:io';
 
-import 'package:flutter_kinescope_sdk_example/pages/offline_download_page.dart';
-import 'package:flutter_kinescope_sdk_example/pages/player_page.dart';
-import 'package:flutter_kinescope_sdk_example/theme/demo_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
+import 'package:flutter_kinescope_sdk_example/kinescope_demo_config.dart';
+import 'package:flutter_kinescope_sdk_example/pages/live_page.dart';
+import 'package:flutter_kinescope_sdk_example/pages/offline_download_page.dart';
+import 'package:flutter_kinescope_sdk_example/pages/player_options_page.dart';
+import 'package:flutter_kinescope_sdk_example/pages/player_page.dart';
+import 'package:flutter_kinescope_sdk_example/theme/demo_theme.dart';
 
-class MenuPage extends StatelessWidget {
+/// Stand home screen: API token card, demo screens in sections, versions at the bottom.
+/// Same layout as the home screen of the native iOS and Android demo apps.
+class MenuPage extends StatefulWidget {
   const MenuPage({Key? key}) : super(key: key);
 
-  bool get _offlineSupported =>
+  @override
+  State<MenuPage> createState() => _MenuPageState();
+}
+
+class _DemoItem {
+  final String title;
+  final String details;
+  final bool needsApiKey;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _DemoItem({
+    required this.title,
+    required this.details,
+    required this.onTap,
+    this.needsApiKey = false,
+    this.enabled = true,
+  });
+}
+
+class _MenuPageState extends State<MenuPage> {
+  bool get _nativeSupported =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
-  void _openPlayer(
-    BuildContext context, {
-    String videoId = initialVideoId,
-    String title = 'Player view',
-  }) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PlayerPage(videoId: videoId, title: title),
+  bool get _isIos => !kIsWeb && Platform.isIOS;
+
+  @override
+  Widget build(BuildContext context) {
+    final sections = <String, List<_DemoItem>>{
+      'Playback': [
+        _DemoItem(
+          title: 'Player',
+          details: 'Sample video, controller buttons, status and time updates',
+          onTap: () => _openPlayer(DemoSamples.player, 'Player'),
+        ),
+        _DemoItem(
+          title: 'Live',
+          details: 'Live stream by ID, including DRM-protected',
+          onTap: () => _push(const LivePage()),
+        ),
+      ],
+      'Player features': [
+        _DemoItem(
+          title: 'Subtitles',
+          details: 'Subtitle tracks and styling',
+          onTap: () => _openPlayer(DemoSamples.subtitles, 'Subtitles'),
+        ),
+        _DemoItem(
+          title: 'Chapters',
+          details: 'Chapter markers on the timeline',
+          onTap: () => _openPlayer(DemoSamples.chapters, 'Chapters'),
+        ),
+        _DemoItem(
+          title: 'Player options',
+          details: 'Controls, hidden elements, accent color, fullscreen from code',
+          onTap: () => _push(const PlayerOptionsPage()),
+        ),
+      ],
+      'Protected content': [
+        _DemoItem(
+          title: 'DRM',
+          details: _isIos
+              ? 'FairPlay-protected video, physical device only'
+              : 'DRM-protected video',
+          onTap: () => _openPlayer(DemoSamples.drm, 'DRM'),
+        ),
+        _DemoItem(
+          title: 'Saved videos',
+          details: _nativeSupported
+              ? 'Download videos, DRM included, and play them offline'
+              : 'Android and iOS only',
+          needsApiKey: true,
+          enabled: _nativeSupported,
+          onTap: () => _push(const OfflineDownloadPage()),
+        ),
+      ],
+    };
+
+    return Scaffold(
+      backgroundColor: DemoTheme.groupedBackground,
+      appBar: AppBar(
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _BrandMark(),
+            SizedBox(width: 8),
+            Text('Kinescope SDK Demo'),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          children: [
+            _TokenCard(onEdit: _editApiKey),
+            const SizedBox(height: 24),
+            for (final entry in sections.entries) ...[
+              _SectionTitle(entry.key),
+              for (final item in entry.value) ...[
+                _DemoRow(item: item),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 16),
+            ],
+            Text(
+              _isIos
+                  ? 'flutter_kinescope_sdk ${KinescopeDemoConfig.pluginVersion}'
+                      ' · KinescopeSDK ${KinescopeDemoConfig.iosSdkVersion}'
+                  : 'flutter_kinescope_sdk ${KinescopeDemoConfig.pluginVersion}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                color: DemoTheme.secondaryText,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
+  void _push(Widget page) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  void _openPlayer(String videoId, String title) {
+    _push(PlayerPage(videoId: videoId, title: title));
+  }
+
+  /// The key is kept on this device only (`shared_preferences`), never sent anywhere else.
+  Future<void> _editApiKey() async {
+    final controller = TextEditingController(
+      text: KinescopeDemoConfig.isKeyFromDevice ? KinescopeDemoConfig.apiKey : '',
+    );
+    final result = await showDialog<_KeyAction>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('API key'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Paste an API key from your Kinescope account. '
+              'It is kept on this device only.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(hintText: 'API key'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_KeyAction.clear),
+            child: const Text('Clear'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(_KeyAction.save),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    final typed = controller.text;
+    controller.dispose();
+    if (result == null) {
+      return;
+    }
+    await KinescopeDemoConfig.save(result == _KeyAction.save ? typed : null);
+    await KinescopeOfflineDownload.instance.initialize(
+      apiKey: KinescopeDemoConfig.apiKey,
+    );
+    if (mounted) {
+      setState(() {});
+    }
+  }
+}
+
+enum _KeyAction { save, clear }
+
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: DemoTheme.demoWhite,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+    return Container(
+      width: 22,
+      height: 22,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: DemoTheme.kinescopePrimary,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: const Icon(Icons.play_arrow_rounded, size: 18, color: Colors.white),
+    );
+  }
+}
+
+class _TokenCard extends StatelessWidget {
+  final VoidCallback onEdit;
+
+  const _TokenCard({required this.onEdit});
+
+  @override
+  Widget build(BuildContext context) {
+    final key = KinescopeDemoConfig.apiKey;
+    final String title;
+    final String details;
+    if (key == null) {
+      title = 'API token: not set';
+      details = 'Required for screens marked API';
+    } else {
+      final suffix = key.length > 4 ? key.substring(key.length - 4) : key;
+      title = 'API token: …$suffix';
+      details = KinescopeDemoConfig.isKeyFromDevice
+          ? 'Entered on this device. Used by screens marked API'
+          : 'Build default. Used by screens marked API';
+    }
+
+    return _Card(
+      child: Row(
+        children: [
+          Expanded(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ElevatedButton(
-                  style: DemoTheme.accentButtonStyle(),
-                  onPressed: () => _openPlayer(context),
-                  child: const Text('Player view'),
-                ),
-                const SizedBox(height: 25),
-                ElevatedButton(
-                  style: DemoTheme.accentButtonStyle(),
-                  onPressed: () => _openPlayer(
-                    context,
-                    videoId: subtitlesVideoId,
-                    title: 'Subtitles',
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: DemoTheme.playlistTextPrimary,
                   ),
-                  child: const Text('Subtitles'),
                 ),
-                const SizedBox(height: 25),
-                ElevatedButton(
-                  style: DemoTheme.accentButtonStyle(),
-                  onPressed: () => _openPlayer(
-                    context,
-                    videoId: chaptersVideoId,
-                    title: 'Chapters',
-                  ),
-                  child: const Text('Chapters'),
-                ),
-                const SizedBox(height: 25),
-                ElevatedButton(
-                  style: DemoTheme.accentButtonStyle(),
-                  onPressed: _offlineSupported
-                      ? () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const OfflineDownloadPage(),
-                            ),
-                          );
-                        }
-                      : null,
-                  child: Text(
-                    _offlineSupported
-                        ? 'Offline viewing'
-                        : 'Offline viewing (Android and iOS)',
+                const SizedBox(height: 2),
+                Text(
+                  details,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: DemoTheme.secondaryText,
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 12),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: DemoTheme.kinescopePrimary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onPressed: onEdit,
+            child: Text(KinescopeDemoConfig.isKeyFromDevice ? 'CHANGE' : 'ENTER'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String text;
+
+  const _SectionTitle(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        text.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.4,
+          color: DemoTheme.secondaryText,
+        ),
+      ),
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  final Widget child;
+
+  const _Card({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      decoration: BoxDecoration(
+        color: DemoTheme.cardBackground,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _DemoRow extends StatelessWidget {
+  final _DemoItem item;
+
+  const _DemoRow({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final locked = item.needsApiKey && !KinescopeDemoConfig.hasApiKey;
+    return Opacity(
+      opacity: item.enabled ? 1 : 0.5,
+      child: Material(
+        color: DemoTheme.cardBackground,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          highlightColor: DemoTheme.cardPressed,
+          onTap: !item.enabled
+              ? null
+              : locked
+                  ? () => _askForApiKey(context)
+                  : item.onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            item.title,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: DemoTheme.playlistTextPrimary,
+                            ),
+                          ),
+                          if (item.needsApiKey) ...[
+                            const SizedBox(width: 6),
+                            const _ApiBadge(),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.details,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: DemoTheme.secondaryText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: DemoTheme.tertiaryText,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _askForApiKey(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('API key needed'),
+        content: const Text(
+          'This screen loads videos from your account. '
+          'Add a Kinescope API key first: ENTER on the token card.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ApiBadge extends StatelessWidget {
+  const _ApiBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: DemoTheme.kinescopePrimary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: const Text(
+        'API',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: DemoTheme.kinescopePrimary,
         ),
       ),
     );

@@ -12,6 +12,7 @@ dependencies:
 
   flutter_kinescope_sdk:
     path: ../
+  shared_preferences: ^2.3.0
 
 dev_dependencies:
   surf_lint_rules: ^1.2.0
