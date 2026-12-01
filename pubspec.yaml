@@ -1,6 +1,6 @@
 name: flutter_kinescope_sdk
-description: Flutter plugin for the Kinescope player.
-version: 0.2.6
+description: Kinescope Player SDK Flutter (Dart). One Dart API for Android, iOS and Web with fullscreen, Picture-in-Picture, offline downloads and DRM.
+version: 0.2.7
 homepage: https://kinescope.io/
 repository: https://github.com/kinescope/flutter-kinescope-player
 issue_tracker: https://github.com/kinescope/flutter-kinescope-player/issues

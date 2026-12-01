@@ -10,6 +10,41 @@ struct KinescopeIosPlayerOptions {
     let playsinline: Bool
     let drmAuthToken: String?
     let referer: String?
+    // KinescopeSDK 1.0.4: web embed parameters.
+    let startTime: TimeInterval?
+    let doNotTrack: Bool
+    let autopause: Bool
+    let background: Bool
+    let autofocus: Bool
+    let externalId: String?
+    /// `nil` keeps the SDK default (subtitles off until the viewer turns them on).
+    let texttrack: Bool?
+    let showsHeader: Bool
+    let showsDefaultPoster: Bool
+    let transparentBackground: Bool
+    let endpoint: String?
+    let userAgent: String?
+    let allowsBackgroundPlayback: Bool
+    /// `nil` keeps the SDK default: rotation follows the fullscreen button.
+    let fullscreenOnRotate: Bool?
+    let nowPlayingEnabled: Bool
+    /// `none`, `metadata` or `auto` for `setPreload(_:)`. `nil` keeps the SDK default.
+    let preload: String?
+    let showsPlayPauseButton: Bool
+    let showsTimeline: Bool
+    let showsTimeIndicator: Bool
+    let defaultPoster: UIImage?
+    let liveAwaitingCover: UIImage?
+    /// Seek bar and play button color.
+    let accentColor: UIColor?
+    let showsOptionsButton: Bool
+    let showsFullscreenButton: Bool
+    let showsChaptersButton: Bool
+    let showsSubtitlesButton: Bool
+    /// `disableFiles`: hides additional materials.
+    let hidesAttachments: Bool
+    /// Keep the screen on while the player is on screen, playing or not.
+    let keepScreenOn: Bool
 
     init(args: [String: Any]?) {
         autoplay = args?["autoplay"] as? Bool ?? false
@@ -21,7 +56,149 @@ struct KinescopeIosPlayerOptions {
         drmAuthToken = (token?.isEmpty == false) ? token : nil
         let refererValue = (args?["referer"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         referer = (refererValue?.isEmpty == false) ? refererValue : nil
+        if let seconds = (args?["t"] as? NSNumber)?.doubleValue, seconds > 0 {
+            startTime = seconds
+        } else {
+            startTime = nil
+        }
+        doNotTrack = args?["dnt"] as? Bool ?? false
+        autopause = args?["autopause"] as? Bool ?? false
+        background = args?["background"] as? Bool ?? false
+        autofocus = args?["autofocus"] as? Bool ?? false
+        externalId = kinescopeNonEmpty(args?["externalId"])
+        texttrack = args?["texttrack"] as? Bool
+        showsHeader = args?["header"] as? Bool ?? true
+        showsDefaultPoster = args?["showDefaultPoster"] as? Bool ?? true
+        transparentBackground = args?["transparent"] as? Bool ?? false
+        endpoint = kinescopeNonEmpty(args?["baseUrl"])
+        userAgent = kinescopeNonEmpty(args?["userAgent"])
+        allowsBackgroundPlayback = args?["allowsBackgroundPlayback"] as? Bool ?? false
+        fullscreenOnRotate = args?["fullscreenOnRotate"] as? Bool
+        nowPlayingEnabled = args?["nowPlaying"] as? Bool ?? false
+        switch args?["preload"] as? Bool {
+        case true?:
+            preload = "auto"
+        case false?:
+            preload = "none"
+        case nil:
+            preload = nil
+        }
+        showsPlayPauseButton = args?["showPlayPauseButton"] as? Bool ?? true
+        showsTimeline = args?["showTimeline"] as? Bool ?? true
+        showsTimeIndicator = args?["showTimeIndicator"] as? Bool ?? true
+        defaultPoster = kinescopeFlutterImage(args?["defaultPosterAsset"])
+        liveAwaitingCover = kinescopeFlutterImage(args?["liveAwaitingCoverAsset"])
+        accentColor = kinescopeColor(args?["accentColor"])
+        showsOptionsButton = args?["showOptionsButton"] as? Bool ?? true
+        showsFullscreenButton = args?["showFullscreenButton"] as? Bool ?? true
+        showsChaptersButton = args?["showChaptersButton"] as? Bool ?? true
+        showsSubtitlesButton = args?["showSubtitlesButton"] as? Bool ?? true
+        hidesAttachments = args?["disableFiles"] as? Bool ?? false
+        keepScreenOn = args?["keepScreenOn"] as? Bool ?? false
     }
+
+    /// Buttons hidden with `disableOptions(_:)`.
+    var disabledPlayerOptions: [KinescopePlayerOption] {
+        guard controls else {
+            return [.more, .fullscreen, .settings, .attachments, .download, .airPlay, .subtitles, .pip, .chapters]
+        }
+        var disabled: [KinescopePlayerOption] = []
+        if !showsOptionsButton {
+            disabled += [.more, .settings]
+        }
+        if !showsFullscreenButton {
+            disabled.append(.fullscreen)
+        }
+        if !showsChaptersButton {
+            disabled.append(.chapters)
+        }
+        if !showsSubtitlesButton {
+            disabled.append(.subtitles)
+        }
+        if hidesAttachments {
+            disabled.append(.attachments)
+        }
+        return disabled
+    }
+
+    /// Layout of the `KinescopePlayerView` for these options.
+    var viewConfiguration: KinescopePlayerViewConfiguration {
+        var builder = KinescopePlayerViewConfiguration.builder()
+            .setShowsDefaultPoster(showsDefaultPoster)
+            .setTransparentBackground(transparentBackground)
+            .setDefaultPoster(defaultPoster)
+            .setLiveAwaitingCover(liveAwaitingCover)
+        if let fullscreenOnRotate {
+            builder = builder.setFullscreenOnRotate(fullscreenOnRotate)
+        }
+        guard controls else {
+            // Same as Android: no play/pause, seek bar, time or option buttons.
+            // The player is still driven from KinescopePlayerController.
+            return builder
+                .setOverlay(nil)
+                .setControlPanel(nil)
+                .build()
+        }
+        if !showsHeader || !showsPlayPauseButton || accentColor != nil {
+            var overlay = KinescopePlayerOverlayConfiguration.builder()
+                .setShowsHeader(showsHeader)
+                .setShowsPlayPauseButton(showsPlayPauseButton)
+            if let accentColor {
+                overlay = overlay.setPlayBackgroundColor(accentColor)
+            }
+            builder = builder.setOverlay(overlay.build())
+        }
+        if !showsTimeline || !showsTimeIndicator || accentColor != nil {
+            var panel = KinescopeControlPanelConfiguration.builder()
+                .setShowsTimeline(showsTimeline)
+                .setShowsTimeIndicator(showsTimeIndicator)
+            if let accentColor {
+                panel = panel.setTimeline(
+                    KinescopePlayerTimelineConfiguration.builder()
+                        .setActiveColor(accentColor)
+                        .build()
+                )
+            }
+            builder = builder.setControlPanel(panel.build())
+        }
+        return builder.build()
+    }
+}
+
+/// Resolves Flutter asset keys (`assets/poster.png`) to files in the app bundle.
+/// Set by the plugin on registration.
+var kinescopeFlutterAssetKey: ((String) -> String)?
+
+/// Image from a Flutter asset declared in the app `pubspec.yaml`.
+func kinescopeFlutterImage(_ raw: Any?) -> UIImage? {
+    guard let asset = kinescopeNonEmpty(raw) else {
+        return nil
+    }
+    let key = kinescopeFlutterAssetKey?(asset) ?? asset
+    if let path = Bundle.main.path(forResource: key, ofType: nil),
+       let image = UIImage(contentsOfFile: path) {
+        return image
+    }
+    return UIImage(named: asset)
+}
+
+/// ARGB integer from Dart `Color.toARGB32()`.
+func kinescopeColor(_ raw: Any?) -> UIColor? {
+    guard let number = raw as? NSNumber else {
+        return nil
+    }
+    let argb = UInt32(truncatingIfNeeded: number.int64Value)
+    return UIColor(
+        red: CGFloat((argb >> 16) & 0xFF) / 255,
+        green: CGFloat((argb >> 8) & 0xFF) / 255,
+        blue: CGFloat(argb & 0xFF) / 255,
+        alpha: CGFloat((argb >> 24) & 0xFF) / 255
+    )
+}
+
+func kinescopeNonEmpty(_ raw: Any?) -> String? {
+    let value = (raw as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+    return (value?.isEmpty == false) ? value : nil
 }
 
 final class KinescopeIosPlayerRegistry {
@@ -75,7 +252,14 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
             config: KinescopePlayerConfig(
                 videoId: videoId,
                 looped: options.loop,
-                drmAuthToken: options.drmAuthToken
+                drmAuthToken: options.drmAuthToken,
+                externalId: options.externalId,
+                doNotTrack: options.doNotTrack,
+                autopause: options.autopause,
+                allowsBackgroundPlayback: options.allowsBackgroundPlayback,
+                startTime: options.startTime,
+                background: options.background,
+                autofocus: options.autofocus
             )
         )
         replacePlayer(next)
@@ -91,6 +275,7 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         playerView = view
         view.isHidden = false
         player?.attach(view: view)
+        holdScreen(true)
     }
 
     func detach(view: KinescopePlayerView) {
@@ -99,14 +284,18 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         }
         player?.detach(view: view)
         playerView = nil
+        holdScreen(false)
     }
 
     func hideView() {
         player?.pause()
         playerView?.isHidden = true
+        holdScreen(false)
     }
 
     func teardown() {
+        holdScreen(false)
+        player?.isNowPlayingEnabled = false
         player?.pause()
         player?.stop()
         if let playerView {
@@ -117,35 +306,34 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
     }
 
     var isFullscreen: Bool {
-        guard let playerView else {
-            return false
-        }
-        var responder: UIResponder? = playerView
-        while let current = responder {
-            if current is KinescopeFullscreenViewController {
-                return true
-            }
-            responder = current.next
-        }
-        guard let root = playerView.window?.rootViewController else {
-            return false
-        }
-        var top = root
-        while let presented = top.presentedViewController {
-            top = presented
-        }
-        return top is KinescopeFullscreenViewController
+        player?.isFullscreen ?? false
     }
 
-    func exitFullscreen() {
-        guard isFullscreen else {
-            return
-        }
+    /// Opens native fullscreen; works without the fullscreen button too.
+    func enterFullscreen() {
         player?.enterFullscreen()
+    }
+
+    /// 1.0.4: `enterFullscreen()` no longer toggles, so closing goes through `exitFullscreen()`.
+    func exitFullscreen() {
+        player?.exitFullscreen()
     }
 
     func play() {
         player?.play()
+    }
+
+    /// `keepScreenOn`: holds the idle timer while the view is on screen,
+    /// including the cover before a live broadcast starts and stalls.
+    private func holdScreen(_ hold: Bool) {
+        guard options.keepScreenOn else {
+            return
+        }
+        if hold {
+            KinescopeScreenAwake.acquire(self)
+        } else {
+            KinescopeScreenAwake.release(self)
+        }
     }
 
     func pause() {
@@ -209,6 +397,10 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
             return
         }
         emitStatus("ready")
+        // Needs the current item, so it goes after the load.
+        if let preload = options.preload {
+            player?.setPreload(preload)
+        }
         if !options.autoplay {
             player?.pause()
         }
@@ -249,6 +441,7 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         if let playerView {
             player?.detach(view: playerView)
         }
+        player?.isNowPlayingEnabled = false
         player?.pause()
         player?.stop()
         player = next
@@ -257,21 +450,25 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
 
     private func applyOptions(to player: KinescopeVideoPlayer) {
         player.setLoop(enabled: options.loop)
+        if options.allowsBackgroundPlayback || options.nowPlayingEnabled {
+            kinescopeActivatePlaybackAudioSession()
+        }
+        player.isNowPlayingEnabled = options.nowPlayingEnabled
+        switch options.texttrack {
+        case true?:
+            player.enableSubtitles()
+        case false?:
+            player.disableSubtitles()
+        case nil:
+            break
+        }
         if options.muted {
             player.isMuted = true
             player.setVolume(0)
         }
-        if !options.controls {
-            player.disableOptions([
-                .more,
-                .fullscreen,
-                .settings,
-                .attachments,
-                .download,
-                .airPlay,
-                .subtitles,
-                .pip,
-            ])
+        let disabled = options.disabledPlayerOptions
+        if !disabled.isEmpty {
+            player.disableOptions(disabled)
         }
     }
 
@@ -291,5 +488,42 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
                 onEvent(payload)
             }
         }
+    }
+}
+
+/// Background playback and Now Playing need the `playback` category.
+/// The app still needs the Audio background mode in `Info.plist`.
+func kinescopeActivatePlaybackAudioSession() {
+    let session = AVAudioSession.sharedInstance()
+    guard session.category != .playback else {
+        return
+    }
+    try? session.setCategory(.playback, mode: .moviePlayback)
+    try? session.setActive(true)
+}
+
+/// Keeps the screen on while at least one player with `keepScreenOn` is on screen.
+/// Restores the app's own `isIdleTimerDisabled` value when the last one goes.
+enum KinescopeScreenAwake {
+    private static var holders = Set<ObjectIdentifier>()
+    private static var appValue = false
+
+    static func acquire(_ holder: AnyObject) {
+        let id = ObjectIdentifier(holder)
+        guard !holders.contains(id) else {
+            return
+        }
+        if holders.isEmpty {
+            appValue = UIApplication.shared.isIdleTimerDisabled
+        }
+        holders.insert(id)
+        UIApplication.shared.isIdleTimerDisabled = true
+    }
+
+    static func release(_ holder: AnyObject) {
+        guard holders.remove(ObjectIdentifier(holder)) != nil, holders.isEmpty else {
+            return
+        }
+        UIApplication.shared.isIdleTimerDisabled = appValue
     }
 }

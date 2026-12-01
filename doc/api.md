@@ -51,8 +51,14 @@ controller.timeUpdateStream.listen((update) {
 | `seekTo(Duration position)` | Seeks to a specified time in the video. | ✓ | ✓ | ✓ |
 | `mute()` | Mutes the player. | ✓ | ✓ | ✓ |
 | `unmute()` | Unmutes the player. | ✓ | ✓ | ✓ |
-| `setVolume(double volume)` | Sets volume `0.0`–`1.0`. Web forwards it to the embed JS player. | ✓ | ✓ | ✓ |
-| `dispose()` | Closes status and time-update streams. | ✓ | ✓ | ✓ |
+| `setVolume(double volume)` | Sets volume `0.0`–`1.0`. | ✓ | ✓ | ✓ |
+| `enterFullscreen()` | Opens fullscreen from code. Works with `controls: false` / hidden fullscreen button. Fires `onEnterFullScreen`. | ✓ | ✓ | — |
+| `exitFullscreen()` | Closes fullscreen from code. Fires `onExitFullScreen`. | ✓ | ✓ | — |
+| `isFullscreen` | Whether the player is in fullscreen. | ✓ | ✓ | — |
+| `errors` | Stream of `KinescopePlayerError` (`LOAD_FAILED`, `DRM_NOT_SUPPORTED`). | ✓ | — | — |
+| `dispose()` | Closes status, time-update and error streams. | ✓ | ✓ | ✓ |
+
+`KinescopeWarmup.start()` (iOS): one-time native start-up work before the first player, see [ios-native.md](ios-native.md#first-open-after-install).
 
 ---
 
@@ -71,26 +77,41 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `autoplay` | Start playback after the video is ready. On iOS the player starts, then pauses when this is `false`. | `false` | ✓ | ✓ | ✓ |
 | `muted` | Start muted. | `false` | ✓ | ✓ | ✓ |
 | `loop` | Replay from the start when playback ends. | `false` | ✓ | ✓ | ✓ |
-| `playsinline` | Stay inline. On iOS, `false` opens native fullscreen after the video loads. Android forwards the flag to the native player. | `true` | ✓ | ✓ | ✓ |
-| `texttrack` | Turn subtitles on at load when the video has them. iOS ignores the flag; the native chrome has its own subtitles button and a settings row. | unset | ✓ | menu | ✓ |
-| `controls` | Show controls. Android toggles play, seek, duration, options, fullscreen, and chapters. iOS `false` hides settings, fullscreen, PiP, AirPlay, subtitles, and download. | `true` | ✓ | ✓ | ✓ |
-| `drmAuthToken` | Authorization Backend token for DRM. Android: native options. iOS: metadata request (`KinescopePlayerConfig`). Web: `?drmauthtoken=` on the video URL. | — | ✓ | ✓ | ✓ |
-| `showDefaultPoster` | Built-in poster when metadata has no poster URL. | `true` | ✓ | — | — |
-| `referer` | HTTP `Referer` for dashboard **domain restrictions**. Must match an allow-listed domain. Does not open embedding on other sites. | `https://kinescope.io/` | ✓ | ✓ | — |
-| `autofocus` | Set focus to the player. | embed | — | — | ✓ |
-| `autopause` | Pause when appropriate (embed behaviour). | embed | — | — | ✓ |
-| `preload` | Preload video metadata. | embed | — | — | ✓ |
-| `externalId` | String that represents a user on an external system (analytics). | `''` | — | — | ✓ |
-| `baseUrl` | Custom embed host. | — | — | — | ✓ |
-| `dnt` | Disable sent analytics. | embed | — | — | ✓ |
-| `background` | Disable controls; typically used with autoplay, muted, and loop. | embed | — | — | ✓ |
-| `t` | Seek to this time (seconds) once the embed is ready. | — | — | — | ✓ |
-| `transparent` | Transparent background color. | embed | — | — | ✓ |
-| `speedbtn` | Visibility of the playback rate button. | embed | — | — | ✓ |
-| `header` | Visibility of the header. | embed | — | — | ✓ |
-| `disableFiles` | Hide additional materials. | embed | — | — | ✓ |
-| `watermark` | Watermark via [`WatermarkParameters`](#watermarkparameters) (`mode`, `text`). | empty | — | — | ✓ |
-| `userAgent` | Present on `PlayerParameters`. The current Android, iOS, and Web players do not apply it. | — | — | — | — |
+| `playsinline` | Stay inline. On iOS, `false` opens native fullscreen after the video loads. | `true` | ✓ | ✓ | ✓ |
+| `texttrack` | Turn subtitles on at load when the video has them. iOS: `false` turns subtitles off. | unset | ✓ | ✓ | ✓ |
+| `controls` | Show controls. `false` hides the whole native chrome (play/pause, seek bar, time, option buttons). | `true` | ✓ | ✓ | ✓ |
+| `drmAuthToken` | Authorization Backend token (`drmauthtoken`) for DRM-protected videos. | — | ✓ | ✓ | ✓ |
+| `showDefaultPoster` | Built-in default poster when metadata has no poster URL. | `true` | ✓ | ✓ | — |
+| `accentColor` | Accent colour (`Color`): played part of the timeline and scrubber; on iOS also the play button. | Kinescope brand | ✓ | ✓ | — |
+| `showPlayPauseButton` | Show Play / Pause. `null` follows `controls`. | — | ✓ | ✓ | — |
+| `showSeekBar` | Show the timeline. `null` follows `controls`. | — | ✓ | ✓ | — |
+| `showTime` | Show current time / duration. Android: narrow inline layout always shows time while controls are on. | — | ✓ | ✓ | — |
+| `showOptionsButton` | Show the options / settings button. | — | ✓ | ✓ | — |
+| `showFullscreenButton` | Show the fullscreen button. `enterFullscreen()` still works when hidden. | — | ✓ | ✓ | — |
+| `showChaptersButton` | Show the chapters button (when the video has chapters). | — | ✓ | ✓ | — |
+| `showSubtitlesButton` | Show the subtitles (CC) button. Android: by default shown only with `texttrack: true`. | — | ✓ | ✓ | — |
+| `showLiveAwaitingCover` | Live: built-in cover before a scheduled broadcast starts. iOS always shows it. | `false` | ✓ | — | — |
+| `fullscreenOnRotate` | Fullscreen on landscape rotation. Android: landscape videos only, respects the auto-rotate lock, off by default. iOS: apart from the fullscreen button; `false` turns rotation off, unset follows the button. | see text | ✓ | ✓ | — |
+| `referer` | HTTP `Referer` when the video has **domain restrictions** in the dashboard. Must match an allow-listed domain. Does not open embedding on other sites. | `https://kinescope.io/` | ✓ | ✓ | — |
+| `autofocus` | Set focus to the player. Android: request focus once loaded (TV / D-pad). iOS: hardware keyboard (space, arrows). | embed | ✓ | ✓ | ✓ |
+| `autopause` | Pause this player when another one with `autopause` starts playing. | — | ✓ | ✓ | ✓ |
+| `preload` | Preload. Android: `false` loads only metadata until the first play (ignored with `autoplay`). iOS: `true` buffers ahead, `false` keeps a short buffer. | embed | ✓ | ✓ | ✓ |
+| `userAgent` | Overrides the User-Agent. iOS: `KinescopeConfig(userAgent:)`, global for all players. | — | ✓ | ✓ | ✓ |
+| `externalId` | Any string that represents a user on an external system (analytics). | `''` | ✓ | ✓ | ✓ |
+| `baseUrl` | Custom host. Android: base URL for `{videoId}.json` metadata. iOS: `KinescopeConfig(endpoint:)`, global for all players. | — | ✓ | ✓ | ✓ |
+| `dnt` | Disable sent analytics. | — | ✓ | ✓ | ✓ |
+| `background` | Background video: autoplay, muted, loop, no controls. | — | ✓ | ✓ | ✓ |
+| `t` | Seek to this time (seconds) on load. Ignored for live. | — | ✓ | ✓ | ✓ |
+| `transparent` | Transparent background. | — | ✓ | ✓ | ✓ |
+| `speedbtn` | Visibility of the playback rate button (Android: speed in Settings). iOS: speed is inside the settings menu and cannot be hidden alone. | — | ✓ | — | ✓ |
+| `header` | Visibility of the header (title / author). | — | ✓ | ✓ | ✓ |
+| `disableFiles` | Hide additional materials. | — | ✓ | ✓ | ✓ |
+| `watermark` | Your own watermark over the video via [`WatermarkParameters`](#watermarkparameters). A watermark set in the Kinescope dashboard is shown on its own, no code needed. | empty | ✓ + server | server | ✓ |
+| `allowsBackgroundPlayback` | Keep the sound playing in the background. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
+| `nowPlaying` | Lock Screen and Control Center controls. One player at a time. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
+| `keepScreenOn` | Keep the screen on while the player is on screen, also paused, buffering or before a live broadcast starts. Android keeps the screen on while playing by itself. | `false` | — | ✓ | — |
+| `defaultPosterAsset` | Flutter asset in place of the built-in poster. | — | — | ✓ | — |
+| `liveAwaitingCoverAsset` | Flutter asset shown before a live broadcast starts. | — | — | ✓ | — |
 | `onEnterFullScreen` | Callback when entering fullscreen. | — | ✓ | ✓ | ✓ |
 | `onExitFullScreen` | Callback when exiting fullscreen. | — | ✓ | ✓ | ✓ |
 | `onEnterPictureInPicture` | Callback when entering PiP. iOS PiP is the system button and does not call this. | — | ✓ | — | — |
@@ -113,7 +134,7 @@ const PlayerParameters(
   referer: 'https://your-domain.com/',
   externalId: 'user-123',
   watermark: WatermarkParameters(
-    mode: 'regular',
+    mode: 'random',
     text: 'Confidential',
   ),
   onEnterFullScreen: null, // or your callback
@@ -123,15 +144,27 @@ const PlayerParameters(
 
 ### WatermarkParameters
 
-| Field | Description |
-| ----- | ----------- |
-| `mode` | Watermark mode (embed). |
-| `text` | Watermark text. |
+The same fields as the watermark of a Kinescope player template (`sdk.watermark` in the video metadata).
+
+| Field | Description | Default | Android | iOS | Web |
+| ----- | ----------- | ------- | :---: | :---: | :---: |
+| `text` | Watermark text. Empty or blank: no watermark. | — | ✓ | server | ✓ |
+| `mode` | `random` moves the text around the frame every 6 seconds; `stripes` draws diagonal rows over the whole frame. | `random` | ✓ | server | ✓ |
+| `scale` | Text width as a share of the frame width. | `0.25` | ✓ | server | ✓ |
+| `displayTimeout` | Blinking, ms: `WatermarkDisplayTimeout(visible:, hidden:)` or `WatermarkDisplayTimeout.both(ms)` (same show and hide time). | always shown | ✓ | server | ✓ |
+| `color` | CSS colour `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`. | white, 40% | ✓ | server | ✓ |
+
+**server** — on iOS, KinescopeSDK draws the watermark configured in Kinescope, with all these fields (`text`, `mode`, `scale`, `display_timeout`, `color`), including fullscreen, pinch zoom and offline. Values from Flutter are not used on iOS: KinescopeSDK has no API to set a watermark from code.
+
+On Android the dashboard watermark is drawn by kotlin-kinescope-player as well; a watermark from `WatermarkParameters` is drawn by the plugin on top of it with all these fields, the same way as the native player draws the dashboard one.
 
 ```dart
 const WatermarkParameters(
-  mode: 'regular',
   text: 'Confidential',
+  mode: 'stripes',
+  scale: 0.3,
+  displayTimeout: WatermarkDisplayTimeout(visible: 5000, hidden: 2000),
+  color: '#FFFFFF66',
 );
 ```
 
@@ -142,5 +175,5 @@ const WatermarkParameters(
 | | |
 | --- | --- |
 | **Android native** | Setup, PiP, offline, chrome → [android-native.md](android-native.md) |
-| **iOS native** | KinescopeSDK 1.0.3, fullscreen, PiP, offline → [ios-native.md](ios-native.md) |
+| **iOS native** | KinescopeSDK 1.0.5, fullscreen, PiP, offline → [ios-native.md](ios-native.md) |
 | **Web embed** | iframe specifics → [embed-webview.md](embed-webview.md) |

@@ -20,8 +20,10 @@ import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The API token is entered on the main screen and stored on the device.
+  await KinescopeDemoConfig.loadApiKey();
   await KinescopeOfflineDownload.instance.initialize(
-    apiKey: KinescopeDemoConfig.apiKey,
+    apiKey: KinescopeDemoConfig.hasApiKey ? KinescopeDemoConfig.apiKey : null,
   );
   runApp(const MyApp());
 }
@@ -32,7 +34,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Kinescope SDK example',
+      title: 'Kinescope SDK Demo',
       theme: DemoTheme.materialTheme(),
       home: const MenuPage(),
     );

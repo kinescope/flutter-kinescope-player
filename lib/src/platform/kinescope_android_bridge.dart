@@ -53,12 +53,22 @@ class KinescopeAndroidBridge {
     return playerId ?? 0;
   }
 
+  /// iOS: one-time native start-up work before the first player (see `KinescopeWarmup`).
+  Future<void> warmUp() {
+    return _methodChannel.invokeMethod<void>('warmUp');
+  }
+
   Future<void> hidePlayerView(int playerId) {
     return _methodChannel.invokeMethod<void>('hidePlayerView', playerId);
   }
 
-  Future<void> exitFullscreen(int playerId) {
-    return _methodChannel.invokeMethod<void>('exitFullscreen', playerId);
+  Future<void> enterFullscreen(int playerId) {
+    return _methodChannel.invokeMethod<void>('enterFullscreen', playerId);
+  }
+
+  /// iOS returns whether the player was in fullscreen; Android returns `null`.
+  Future<bool?> exitFullscreen(int playerId) {
+    return _methodChannel.invokeMethod<bool>('exitFullscreen', playerId);
   }
 
   Future<void> disposePlayer(int playerId) {
@@ -441,10 +451,18 @@ class KinescopeCatalogVideo {
   final String title;
   final double? durationSeconds;
 
+  /// Second line from the dashboard, if any.
+  final String? subtitle;
+
+  /// Small poster image for lists, if any.
+  final String? posterUrl;
+
   const KinescopeCatalogVideo({
     required this.id,
     required this.title,
     this.durationSeconds,
+    this.subtitle,
+    this.posterUrl,
   });
 
   factory KinescopeCatalogVideo.fromMap(Map<String, dynamic> map) {
@@ -453,6 +471,8 @@ class KinescopeCatalogVideo {
       id: map['id'] as String? ?? '',
       title: map['title'] as String? ?? 'Untitled',
       durationSeconds: duration is num ? duration.toDouble() : null,
+      subtitle: map['subtitle'] as String?,
+      posterUrl: map['posterUrl'] as String?,
     );
   }
 

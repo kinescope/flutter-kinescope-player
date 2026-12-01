@@ -50,11 +50,15 @@ class KinescopeOfflinePlayerPlatformView(
     onFullscreenChanged: (Boolean) -> Unit,
 ) : PlatformView {
 
+    private val fullscreenOnRotate = options?.get("fullscreenOnRotate") as? Boolean ?: false
+
     private val kinescopePlayer = KinescopeVideoPlayer(
         context.applicationContext,
         KinescopePlayerOptionsFactory.fromMap(options),
     ).also { player ->
-        if (player.kinescopePlayerOptions.showSubtitlesButton) {
+        KinescopeClientWatermark.register(player, options)
+        KinescopeChromeSupport.register(player, options)
+        if (KinescopePlayerOptionsFactory.subtitlesOnLoad(options)) {
             player.setShowSubtitles(true)
         }
         val referer = player.kinescopePlayerOptions.referer?.trim()
@@ -113,10 +117,13 @@ class KinescopeOfflinePlayerPlatformView(
         )
         playerView.setPlayer(kinescopePlayer)
         playerView.applyTemplateOptions()
+        KinescopeClientWatermark.install(playerView, kinescopePlayer)
+        KinescopeChromeSupport.install(playerView, kinescopePlayer, fullscreen = false)
         KinescopePlatformViewFocus.registerContainer(container)
         KinescopePlatformViewFocus.configureForFlutterTextInput(container, playerView)
         KinescopeSettingsEmbedHelper.prepare(playerView, container)
         KinescopePlayerViewChrome.prepare(playerView)
+        fullscreenController.fullscreenOnRotate = fullscreenOnRotate
         fullscreenController.attach(playerView, kinescopePlayer)
         sessionHandle = KinescopeOfflinePlayerSession.register(
             contentId = contentId,

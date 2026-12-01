@@ -20,7 +20,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_kinescope_sdk/src/kinescope_player_controller.dart';
 import 'package:flutter_kinescope_sdk/src/platform/kinescope_android_bridge.dart';
-import 'package:flutter_kinescope_sdk/src/platform/kinescope_player_options.dart';
+import 'package:flutter_kinescope_sdk/src/platform/kinescope_ios_player_options.dart';
 import 'package:flutter_kinescope_sdk/src/player/kinescope_android_fullscreen.dart';
 
 const _viewType = 'kinescope-player-view';
@@ -54,7 +54,7 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
 
   Future<void> _initializePlayer() async {
     final playerId = await _bridge.createPlayer(
-      kinescopePlayerOptionsMap(widget.controller.parameters),
+      kinescopeIosPlayerOptionsMap(widget.controller.parameters),
     );
 
     if (!mounted) {
@@ -77,12 +77,21 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       ..setSeekToCallback(_proxySeekTo)
       ..setSetVolumeCallback(_proxySetVolume)
       ..setMuteCallback(_proxyMute)
-      ..setUnuteCallback(_proxyUnmute);
+      ..setUnuteCallback(_proxyUnmute)
+      ..setEnterFullscreenCallback(_proxyEnterFullscreen)
+      ..setExitFullscreenCallback(_proxyExitFullscreen)
+      ..setIsFullscreenCallback(() => _isFullscreen);
 
     await _bridge.loadVideo(playerId, widget.controller.videoId);
   }
 
   Future<void> _handleNativeUiEvents(MethodCall call) async {
+    // Fullscreen events carry the player they belong to; skip other players'.
+    final args = call.arguments;
+    if (args is Map &&
+        (args.containsKey('contentId') || args['playerId'] != _playerId)) {
+      return;
+    }
     final parameters = widget.controller.parameters;
     if (call.method == 'onEnterFullscreen') {
       if (!mounted) {
@@ -196,6 +205,22 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
     _bridge.mute(playerId);
   }
 
+  void _proxyEnterFullscreen() {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return;
+    }
+    _bridge.enterFullscreen(playerId);
+  }
+
+  void _proxyExitFullscreen() {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return;
+    }
+    _bridge.exitFullscreen(playerId);
+  }
+
   void _proxyUnmute() {
     final playerId = _playerId;
     if (playerId == null) {
@@ -210,9 +235,19 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
     }
     final playerId = _playerId;
     if (playerId != null) {
-      await _bridge.exitFullscreen(playerId);
+      final wasFullscreen = await _bridge.exitFullscreen(playerId);
+      if (wasFullscreen == false) {
+        // The flag was stale (an event from another player): pop the route.
+        await _resetFullscreenFlag();
+        return false;
+      }
     }
     return true;
+  }
+
+  Future<void> _resetFullscreenFlag() async {
+    _isFullscreen = false;
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
   Future<void> _preparePlatformViewPop() async {

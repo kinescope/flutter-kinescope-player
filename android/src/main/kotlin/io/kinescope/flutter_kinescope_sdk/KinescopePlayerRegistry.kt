@@ -4,9 +4,11 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import io.flutter.plugin.common.EventChannel
+import io.kinescope.sdk.models.videos.KinescopeVideo
 import io.kinescope.sdk.player.KinescopePlayerOptions
 import io.kinescope.sdk.player.KinescopeVideoPlayer
 import io.kinescope.sdk.view.KinescopePlayerView
@@ -22,6 +24,7 @@ class KinescopePlayerRegistry(
     private val chromeRefreshListeners = mutableMapOf<Long, () -> Unit>()
     private val viewHideHandlers = mutableMapOf<Long, () -> Unit>()
     private val fullscreenExitHandlers = mutableMapOf<Long, () -> Unit>()
+    private val fullscreenEnterHandlers = mutableMapOf<Long, () -> Unit>()
 
     data class PlayerEntry(
         val player: KinescopeVideoPlayer,
@@ -29,15 +32,34 @@ class KinescopePlayerRegistry(
         val listener: Player.Listener,
         val timeUpdateRunnable: Runnable,
         val texttrackPreference: Boolean?,
-    )
+        val fullscreenOnRotate: Boolean = false,
+        /** `preload: false` (and no autoplay): load only metadata until the first play. */
+        val deferMediaUntilPlay: Boolean = false,
+        /**
+         * `autoplay` from Flutter. The native option is kept off and playback is started by
+         * the plugin once a view is attached: a view attached to a player that is already
+         * playing never gets `onIsPlayingChanged(true)`, so it stays black with a Play button.
+         */
+        val autoplayRequested: Boolean = false,
+    ) {
+        /** The attached inline view renders into a SurfaceView (see [requiresSecureSurface]). */
+        var viewSecureSurface = false
+        var mediaDeferred = false
+        var restoreVideoTrack = false
+        var restoreAudioTrack = false
+    }
 
     fun create(context: Context, args: Map<*, *>?): Long {
         val options = KinescopePlayerOptionsFactory.fromMap(args)
         val texttrackPreference = args?.get("texttrack") as? Boolean
 
         val id = nextId.getAndIncrement()
+        val autoplayRequested = options.autoplay
+        options.autoplay = false
         val player = KinescopeVideoPlayer(context, options)
-        if (options.showSubtitlesButton) {
+        KinescopeClientWatermark.register(player, args)
+        KinescopeChromeSupport.register(player, args)
+        if (KinescopePlayerOptionsFactory.subtitlesOnLoad(args)) {
             player.setShowSubtitles(true)
         }
         val referer = options.referer?.trim()
@@ -70,6 +92,12 @@ class KinescopePlayerRegistry(
         }
 
         val listener = object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady) {
+                    entryRef?.let { releaseDeferredMedia(it) }
+                }
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
                     Player.STATE_IDLE -> emit(id, statusEvent("unknown"))
@@ -107,6 +135,9 @@ class KinescopePlayerRegistry(
             listener = listener,
             timeUpdateRunnable = timeUpdateRunnable,
             texttrackPreference = texttrackPreference,
+            fullscreenOnRotate = args?.get("fullscreenOnRotate") as? Boolean ?: false,
+            deferMediaUntilPlay = args?.get("preload") == false && !autoplayRequested,
+            autoplayRequested = autoplayRequested,
         )
         entryRef = entry
         players[id] = entry
@@ -154,20 +185,44 @@ class KinescopePlayerRegistry(
 
     fun attachView(playerId: Long, playerView: KinescopePlayerView) {
         val entry = getEntry(playerId)
+        // The view this one replaces when Flutter recreates the PlatformView: the new view is
+        // created before the old one is disposed, so the old view still holds the player.
+        // (After setPlayer(null) a view has already reset its state.)
+        val previousView = entry.playerView?.takeIf { it !== playerView }
         entry.playerView = playerView
         playerView.visibility = android.view.View.VISIBLE
+        KinescopeClientWatermark.install(playerView, entry.player)
         if (KinescopePipRegistry.isPictureInPictureSessionActive) {
             // PiP overlay owns the shared surface — only remember the inline view.
             return
         }
-        playerView.setPlayer(entry.player)
+        if (previousView != null && entry.player.getVideo() != null) {
+            // SDK hand-over: moves "playback started", live state, poster and the play/pause
+            // icon to the new view. A plain setPlayer() loses them (black view + Play button).
+            KinescopePlayerView.switchTargetView(previousView, playerView, entry.player)
+        } else {
+            playerView.setPlayer(entry.player)
+        }
         playerView.applyTemplateOptions()
         if (entry.player.getVideo() != null) {
             KinescopeVideoSurfaceHelper.restoreVideoSurface(playerView)
             KinescopeVideoSurfaceHelper.attachPlayer(playerView, entry.player)
             playerView.refreshPlayerChrome()
+            startRequestedAutoplay(entry)
+            KinescopeChromeSupport.hideLivePosterBeforeFirstFrame(playerView, entry.player)
             notifyChromeRefreshed(playerId)
         }
+    }
+
+    /** Starts `autoplay` once the video is loaded and a view is attached to see it start. */
+    private fun startRequestedAutoplay(entry: PlayerEntry) {
+        if (!entry.autoplayRequested || entry.playerView == null) {
+            return
+        }
+        if (entry.player.getVideo() == null || entry.player.exoPlayer?.playWhenReady == true) {
+            return
+        }
+        entry.player.play()
     }
 
     fun clearViewReference(playerId: Long) {
@@ -195,6 +250,18 @@ class KinescopePlayerRegistry(
         fullscreenExitHandlers[playerId]?.invoke()
     }
 
+    fun setFullscreenEnterHandler(playerId: Long, handler: (() -> Unit)?) {
+        if (handler == null) {
+            fullscreenEnterHandlers.remove(playerId)
+        } else {
+            fullscreenEnterHandlers[playerId] = handler
+        }
+    }
+
+    fun enterFullscreen(playerId: Long) {
+        fullscreenEnterHandlers[playerId]?.invoke()
+    }
+
     fun detachView(playerId: Long) {
         val entry = players[playerId] ?: return
         entry.playerView?.let { view ->
@@ -215,6 +282,24 @@ class KinescopePlayerRegistry(
 
     fun get(playerId: Long): KinescopeVideoPlayer = getEntry(playerId).player
 
+    /**
+     * Protected HLS (Widevine, live) plays through the secure decoder since native 0.1.23,
+     * which renders only into a SurfaceView.
+     */
+    fun requiresSecureSurface(playerId: Long): Boolean =
+        players[playerId]?.player?.getVideo()?.requiresHlsWidevine == true
+
+    fun markViewSurface(playerId: Long, secureSurface: Boolean) {
+        players[playerId]?.viewSecureSurface = secureSurface
+    }
+
+    /** `false` once a newer PlatformView has attached (view recreated for a SurfaceView). */
+    fun isCurrentView(playerId: Long, playerView: KinescopePlayerView): Boolean =
+        players[playerId]?.playerView === playerView
+
+    fun fullscreenOnRotate(playerId: Long): Boolean =
+        players[playerId]?.fullscreenOnRotate ?: false
+
     fun loadVideo(
         playerId: Long,
         videoId: String,
@@ -228,6 +313,9 @@ class KinescopePlayerRegistry(
             false -> player.setShowSubtitles(false)
             null -> Unit
         }
+        if (entry.deferMediaUntilPlay) {
+            deferMedia(entry)
+        }
         player.loadVideo(
             videoId,
             onSuccess = { video ->
@@ -235,6 +323,27 @@ class KinescopePlayerRegistry(
                     applyQualityMapLabels(entry, video)
                     entry.playerView?.applyTemplateOptions()
                     entry.playerView?.refreshPlayerChrome()
+                    // Later loads (controller.load) with a view already attached.
+                    startRequestedAutoplay(entry)
+                    entry.playerView?.let {
+                        KinescopeChromeSupport.hideLivePosterBeforeFirstFrame(it, player)
+                    }
+                    if (video?.requiresHlsWidevine == true &&
+                        entry.playerView != null &&
+                        !entry.viewSecureSurface
+                    ) {
+                        // Secure decoder output is black in the TextureView: ask Flutter to
+                        // recreate the PlatformView; the factory then picks a SurfaceView.
+                        emit(playerId, mapOf("type" to "recreateView"))
+                    }
+                    if (video != null &&
+                        player.kinescopePlayerOptions.showLiveAwaitingCover &&
+                        KinescopeChromeSupport.isScheduledLiveNotStarted(video)
+                    ) {
+                        // Opt-in (`PlayerParameters.showLiveAwaitingCover`), only before a
+                        // scheduled broadcast.
+                        entry.playerView?.showLiveAwaitingCover()
+                    }
                     notifyChromeRefreshed(playerId)
                     onSuccess()
                 }
@@ -245,7 +354,7 @@ class KinescopePlayerRegistry(
         )
     }
 
-    private fun applyQualityMapLabels(entry: PlayerEntry, video: io.kinescope.sdk.models.videos.KinescopeVideo?) {
+    private fun applyQualityMapLabels(entry: PlayerEntry, video: KinescopeVideo?) {
         val qualityMap = video?.qualityMap ?: return
         val names = linkedMapOf<Int, String>()
         for (item in qualityMap) {
@@ -267,11 +376,56 @@ class KinescopePlayerRegistry(
         entry.playerView?.setQualityNamesByHeight(names)
     }
 
+    /**
+     * `preload: false`: disable video + audio tracks before `loadVideo`, so ExoPlayer reads only
+     * the manifest (duration, poster, chrome reach READY with the play button) and no segments.
+     * Tracks come back on the first play — native button, `play()` from Flutter or autopause.
+     */
+    private fun deferMedia(entry: PlayerEntry) {
+        if (entry.mediaDeferred) {
+            return
+        }
+        val exoPlayer = entry.player.exoPlayer ?: return
+        val params = exoPlayer.trackSelectionParameters
+        entry.restoreVideoTrack = !params.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO)
+        entry.restoreAudioTrack = !params.disabledTrackTypes.contains(C.TRACK_TYPE_AUDIO)
+        exoPlayer.trackSelectionParameters = params.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+            .build()
+        entry.mediaDeferred = true
+    }
+
+    private fun releaseDeferredMedia(entry: PlayerEntry) {
+        if (!entry.mediaDeferred) {
+            return
+        }
+        entry.mediaDeferred = false
+        val exoPlayer = entry.player.exoPlayer ?: return
+        // Only undo what deferMedia changed; keep quality / audio-only picks made since.
+        val builder = exoPlayer.trackSelectionParameters.buildUpon()
+        if (entry.restoreVideoTrack) {
+            builder.setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+        }
+        if (entry.restoreAudioTrack) {
+            builder.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+        }
+        exoPlayer.trackSelectionParameters = builder.build()
+    }
+
+    /** Called before `play()` from Flutter, in case the listener is not attached yet. */
+    fun releaseDeferredMedia(playerId: Long) {
+        players[playerId]?.let { releaseDeferredMedia(it) }
+    }
+
     fun dispose(playerId: Long) {
         val entry = players.remove(playerId) ?: return
+        KinescopeClientWatermark.unregister(entry.player)
+        KinescopeChromeSupport.unregister(entry.player)
         chromeRefreshListeners.remove(playerId)
         viewHideHandlers.remove(playerId)
         fullscreenExitHandlers.remove(playerId)
+        fullscreenEnterHandlers.remove(playerId)
         mainHandler.removeCallbacks(entry.timeUpdateRunnable)
         entry.player.exoPlayer?.removeListener(entry.listener)
         entry.playerView?.let { view ->

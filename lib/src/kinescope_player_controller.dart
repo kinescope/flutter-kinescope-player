@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import 'dart:async';
+import 'package:flutter_kinescope_sdk/src/data/player_error.dart';
 import 'package:flutter_kinescope_sdk/src/data/player_parameters.dart';
 import 'package:flutter_kinescope_sdk/src/data/player_status.dart';
 import 'package:flutter_kinescope_sdk/src/data/player_time_update.dart';
@@ -46,6 +47,14 @@ class KinescopePlayerController {
   // [Stream] that provides current time of the video
   Stream<KinescopePlayerTimeUpdate> get timeUpdateStream =>
       timeUpdateController.stream;
+
+  /// StreamController for [errors] stream.
+  final StreamController<KinescopePlayerError> errorController =
+      StreamController<KinescopePlayerError>.broadcast();
+
+  /// Errors of the native player: the video could not be loaded, or protected
+  /// live is not supported on this device. Android only for now.
+  Stream<KinescopePlayerError> get errors => errorController.stream;
 
   KinescopePlayerController(
     /// The video id with which the player initializes.
@@ -110,9 +119,28 @@ class KinescopePlayerController {
     controllerProxy.unmute();
   }
 
+  /// Opens the player in fullscreen.
+  ///
+  /// Works with `controls: false` and a hidden fullscreen button.
+  /// [PlayerParameters.onEnterFullScreen] is called when fullscreen opens.
+  /// Android and iOS. Does nothing on Web.
+  void enterFullscreen() {
+    controllerProxy.enterFullscreen();
+  }
+
+  /// Closes fullscreen. [PlayerParameters.onExitFullScreen] is called.
+  /// Android and iOS. Does nothing on Web.
+  void exitFullscreen() {
+    controllerProxy.exitFullscreen();
+  }
+
+  /// Whether the player is currently in fullscreen (Android and iOS).
+  bool get isFullscreen => controllerProxy.isFullscreen;
+
   /// Close [statusController] and [timeUpdateController] stream.
   void dispose() {
     statusController.close();
     timeUpdateController.close();
+    errorController.close();
   }
 }

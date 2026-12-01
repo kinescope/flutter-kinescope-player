@@ -1,5 +1,7 @@
+import AVFoundation
 import Flutter
 import KinescopeSDK
+import Metal
 import UIKit
 
 public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
@@ -13,11 +15,18 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     private var offlineFullscreen: [String: Bool] = [:]
     private var apiKey: String?
     private var referer = "https://kinescope.io/"
+    private var endpoint = "https://kinescope.io/"
+    private var userAgent: String?
     private var appliedApiKey: String?
     private var appliedReferer: String?
+    private var appliedEndpoint: String?
+    private var appliedUserAgent: String?
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         let instance = FlutterKinescopeSdkPlugin()
+        kinescopeFlutterAssetKey = { asset in
+            registrar.lookupKey(forAsset: asset)
+        }
         let channel = FlutterMethodChannel(
             name: "flutter_kinescope_sdk",
             binaryMessenger: registrar.messenger()
@@ -72,17 +81,24 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         switch call.method {
         case "configure":
             let args = call.arguments as? [String: Any]
-            if let key = args?["apiKey"] as? String, !key.isEmpty {
-                apiKey = key
-            }
+            // An empty key clears it (KinescopeOfflineDownload.clearApiKey).
+            let key = (args?["apiKey"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            apiKey = (key?.isEmpty == false) ? key : nil
             applySdkConfig()
             result(nil)
         case "createPlayer":
             let options = KinescopeIosPlayerOptions(args: call.arguments as? [String: Any])
+            // KinescopeConfig is global in the SDK: the last player's values win.
             if let referer = options.referer {
                 self.referer = referer
-                applySdkConfig()
             }
+            if let endpoint = options.endpoint {
+                self.endpoint = endpoint
+            }
+            if let userAgent = options.userAgent {
+                self.userAgent = userAgent
+            }
+            applySdkConfig()
             result(registry.create(options: options))
         case "disposePlayer":
             if let playerId = playerId(from: call.arguments) {
@@ -95,11 +111,23 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
                 registry.session(playerId)?.hideView()
             }
             result(nil)
-        case "exitFullscreen":
+        case "getNativeSdkVersion":
+            result(Kinescope.sdkVersion)
+        case "warmUp":
+            KinescopeIosWarmup.start()
+            result(nil)
+        case "enterFullscreen":
             if let playerId = playerId(from: call.arguments) {
-                registry.session(playerId)?.exitFullscreen()
+                registry.session(playerId)?.enterFullscreen()
             }
             result(nil)
+        case "exitFullscreen":
+            // Returns whether the player really was in fullscreen, so Back in
+            // Flutter can pop the route when the fullscreen flag was stale.
+            let session = playerId(from: call.arguments).flatMap { registry.session($0) }
+            let wasFullscreen = session?.isFullscreen ?? false
+            session?.exitFullscreen()
+            result(wasFullscreen)
         case "loadVideo":
             let args = call.arguments as? [String: Any]
             guard
@@ -228,10 +256,10 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             }
             result(nil)
         case "exitOfflineFullscreen":
-            if let contentId = call.arguments as? String {
-                offlineSessions[contentId]?.exitFullscreen()
-            }
-            result(nil)
+            let session = (call.arguments as? String).flatMap { offlineSessions[$0] }
+            let wasFullscreen = session?.isFullscreen ?? false
+            session?.exitFullscreen()
+            result(wasFullscreen)
         default:
             result(FlutterMethodNotImplemented)
         }
@@ -252,15 +280,21 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     }
 
     private func applySdkConfig() {
-        if appliedApiKey == apiKey, appliedReferer == referer, Kinescope.shared.config != nil {
+        if appliedApiKey == apiKey,
+           appliedReferer == referer,
+           appliedEndpoint == endpoint,
+           appliedUserAgent == userAgent,
+           Kinescope.shared.config != nil {
             return
         }
         appliedApiKey = apiKey
         appliedReferer = referer
+        appliedEndpoint = endpoint
+        appliedUserAgent = userAgent
         Kinescope.shared.setConfig(
-            KinescopeConfig(referer: referer, apiKey: apiKey)
+            KinescopeConfig(endpoint: endpoint, referer: referer, apiKey: apiKey, userAgent: userAgent)
         )
-        downloads.reattach()
+        // 1.0.5: setConfig keeps the downloaders and their delegates, nothing to re-attach.
     }
 
     func attachOffline(contentId: String, view: KinescopePlayerView) {
@@ -309,7 +343,7 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             fullscreenStates[session.id] = fullscreen
             methodChannel?.invokeMethod(
                 fullscreen ? "onEnterFullscreen" : "onExitFullscreen",
-                arguments: nil
+                arguments: ["playerId": session.id]
             )
         }
         fullscreenStates = fullscreenStates.filter { liveIds.contains($0.key) }
@@ -325,7 +359,7 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             offlineFullscreen[contentId] = fullscreen
             methodChannel?.invokeMethod(
                 fullscreen ? "onEnterFullscreen" : "onExitFullscreen",
-                arguments: nil
+                arguments: ["contentId": contentId]
             )
         }
         offlineFullscreen = offlineFullscreen.filter { liveOffline.contains($0.key) }
@@ -364,12 +398,13 @@ final class KinescopeIosPlayerPlatformView: NSObject, FlutterPlatformView {
     init(frame: CGRect, arguments: [String: Any]?, registry: KinescopeIosPlayerRegistry) {
         self.registry = registry
         playerId = kinescopeInt(arguments?["playerId"])
+        let options = playerId.flatMap { registry.session($0)?.options }
         let created = KinescopePlayerView()
         created.frame = frame
-        created.setLayout(with: .default)
+        created.setLayout(with: options?.viewConfiguration ?? .default)
         playerView = created
         super.init()
-        playerView.backgroundColor = .black
+        playerView.backgroundColor = options?.transparentBackground == true ? .clear : .black
         playerView.clipsToBounds = true
         if let playerId {
             registry.session(playerId)?.attach(view: playerView)
@@ -511,36 +546,12 @@ final class KinescopeIosOfflineSession: KinescopeVideoPlayerDelegate {
     }
 
     var isFullscreen: Bool {
-        kinescopeViewIsFullscreen(playerView)
+        player?.isFullscreen ?? false
     }
 
     func exitFullscreen() {
-        guard isFullscreen else {
-            return
-        }
-        player?.enterFullscreen()
+        player?.exitFullscreen()
     }
-}
-
-func kinescopeViewIsFullscreen(_ playerView: UIView?) -> Bool {
-    guard let playerView else {
-        return false
-    }
-    var responder: UIResponder? = playerView
-    while let current = responder {
-        if current is KinescopeFullscreenViewController {
-            return true
-        }
-        responder = current.next
-    }
-    guard let root = playerView.window?.rootViewController else {
-        return false
-    }
-    var top = root
-    while let presented = top.presentedViewController {
-        top = presented
-    }
-    return top is KinescopeFullscreenViewController
 }
 
 private func kinescopeInt(_ raw: Any?) -> Int? {
@@ -553,5 +564,33 @@ private func kinescopeInt(_ raw: Any?) -> Int? {
         return Int(truncating: value)
     default:
         return nil
+    }
+}
+
+/// The first player after an install pays for the media server, the player
+/// images and the first chrome layout. Same idea as `PlaybackWarmup` in the
+/// KinescopeSDK example app: do it while the app is idle, before the first tap.
+enum KinescopeIosWarmup {
+    private static var started = false
+    /// Keeps the media process up so the first real player does not start it.
+    private static var idlePlayer: AVPlayer?
+
+    static func start() {
+        guard !started else {
+            return
+        }
+        started = true
+        DispatchQueue.main.async {
+            idlePlayer = AVPlayer()
+            // Builds the default chrome once: images, fonts and layout get cached.
+            let view = KinescopePlayerView()
+            view.frame = CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width, height: 211)
+            view.setLayout(with: .default)
+            view.layoutIfNeeded()
+        }
+        DispatchQueue.global(qos: .utility).async {
+            // The first scaled image decode creates the Metal device; do it off the main thread.
+            _ = MTLCreateSystemDefaultDevice()
+        }
     }
 }

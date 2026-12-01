@@ -13,9 +13,9 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import io.kinescope.sdk.download.DownloadVideoOffline
+import io.kinescope.sdk.download.OfflineDownloadQualityHelper
 import io.kinescope.sdk.models.videos.KinescopeVideo
 import io.kinescope.sdk.player.KinescopeVideoPlayer
-import io.kinescope.sdk.shorts.download.OfflineDownloadQualityHelper
 import org.json.JSONObject
 
 @OptIn(UnstableApi::class)

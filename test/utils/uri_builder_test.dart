@@ -41,6 +41,52 @@ void main() {
       });
     });
 
+    group('parametersToUI watermark', () {
+      test('passes every watermark field', () {
+        const params = PlayerParameters(
+          watermark: WatermarkParameters(
+            text: 'user-42',
+            mode: 'stripes',
+            scale: 0.5,
+            displayTimeout: WatermarkDisplayTimeout(visible: 3000, hidden: 1000),
+            color: '#FF000080',
+          ),
+        );
+
+        expect(
+          UriBuilder.parametersToUI(params, escape: false)?['watermark'],
+          equals({
+            'mode': 'stripes',
+            'text': 'user-42',
+            'scale': '0.5',
+            'displayTimeout': {'visible': '3000', 'hidden': '1000'},
+            'color': '#FF000080',
+          }),
+        );
+      });
+
+      test('equal show and hide time is a number', () {
+        const params = PlayerParameters(
+          watermark: WatermarkParameters(
+            text: 'a',
+            displayTimeout: WatermarkDisplayTimeout.both(2000),
+          ),
+        );
+
+        expect(
+          (UriBuilder.parametersToUI(params, escape: false)?['watermark']
+              as Map?)?['displayTimeout'],
+          equals('2000'),
+        );
+      });
+
+      test('blank text has no watermark', () {
+        expect(const WatermarkParameters(text: '   ').hasText, isFalse);
+        expect(const WatermarkParameters().hasText, isFalse);
+        expect(const WatermarkParameters(text: 'a').hasText, isTrue);
+      });
+    });
+
     group('parametersToBehavior', () {
       test('returns null on empty parameters', () {
         const params = PlayerParameters();

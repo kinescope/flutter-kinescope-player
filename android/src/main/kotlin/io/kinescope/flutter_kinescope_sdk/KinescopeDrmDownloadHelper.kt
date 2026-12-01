@@ -17,10 +17,10 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.MediaLoadData
 import io.kinescope.sdk.download.DownloadVideoOffline
+import io.kinescope.sdk.download.DrmConfigurator
+import io.kinescope.sdk.download.DrmContentProtection
 import io.kinescope.sdk.models.videos.KinescopeQualityMapEntry
 import io.kinescope.sdk.models.videos.KinescopeVideo
-import io.kinescope.sdk.shorts.drm.DrmConfigurator
-import io.kinescope.sdk.shorts.drm.DrmContentProtection
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.ArrayDeque

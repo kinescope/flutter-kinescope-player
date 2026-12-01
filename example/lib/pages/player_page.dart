@@ -18,25 +18,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
 
 const initialVideoId = 'sEsxJQ7Hi4QLWwbmZEFfgz';
-const subtitlesVideoId = '4CCHqgs4MkL33akyL7jJtS';
-const chaptersVideoId = 'mMLazQrkPgThuhB7kkzQ69';
 
 class PlayerPage extends StatefulWidget {
-  const PlayerPage({
-    Key? key,
-    this.videoId = initialVideoId,
-    this.title = 'Player view',
-  }) : super(key: key);
-
-  final String videoId;
-  final String title;
+  const PlayerPage({Key? key}) : super(key: key);
 
   @override
   State<PlayerPage> createState() => _PlayerPageState();
 }
 
 class _PlayerPageState extends State<PlayerPage> {
-  late final TextEditingController _textEditingController;
+  final _textEditingController = TextEditingController(text: initialVideoId);
   late KinescopePlayerController _kinescopeController;
   late StreamSubscription<KinescopePlayerTimeUpdate> _subscriptionTimeUpdate;
   double _timeCurrentPosition = 0;
@@ -46,12 +37,13 @@ class _PlayerPageState extends State<PlayerPage> {
   void initState() {
     super.initState();
 
-    _textEditingController = TextEditingController(text: widget.videoId);
     _kinescopeController = KinescopePlayerController(
-      widget.videoId,
+      initialVideoId,
       parameters: PlayerParameters(
         autoplay: true,
         texttrack: true,
+        fullscreenOnRotate: true,
+        accentColor: const Color(0xFFFF5722),
         watermark: const WatermarkParameters(
           mode: 'random',
           text: 'water-text',
@@ -72,7 +64,6 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   void dispose() {
     _subscriptionTimeUpdate.cancel();
-    _textEditingController.dispose();
     super.dispose();
   }
 
@@ -88,7 +79,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(widget.title),
+            title: const Text('Player'),
           ),
           body: Column(
             children: [
@@ -135,6 +126,11 @@ class _PlayerPageState extends State<PlayerPage> {
                       IconButton(
                         onPressed: !isUnknown ? _mute : null,
                         icon: const Icon(Icons.volume_off),
+                      ),
+                      IconButton(
+                        onPressed: !isUnknown ? _enterFullscreen : null,
+                        icon: const Icon(Icons.fullscreen),
+                        tooltip: 'enterFullscreen()',
                       ),
                     ],
                   ),
@@ -209,6 +205,8 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   void _pause() => _kinescopeController.pause();
+
+  void _enterFullscreen() => _kinescopeController.enterFullscreen();
 
   void _play() => _kinescopeController.play();
 

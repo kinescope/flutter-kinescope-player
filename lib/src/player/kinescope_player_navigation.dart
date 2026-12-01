@@ -18,6 +18,7 @@ typedef SeekToCallback = void Function(Duration offset);
 typedef SetVolumeCallback = void Function(double volume);
 typedef GetCurrentTimeCallback = Future<Duration> Function();
 typedef GetDurationCallback = Future<Duration> Function();
+typedef GetFullscreenCallback = bool Function();
 
 class ControllerProxy {
   LoadVideoCallback? _loadVideoCallback;
@@ -30,6 +31,25 @@ class ControllerProxy {
   SetVolumeCallback? _setVolumeCallback;
   GetCurrentTimeCallback? _getCurrentTimeCallback;
   GetDurationCallback? _getDurationCallback;
+  MethodCallback? _enterFullscreenCallback;
+  MethodCallback? _exitFullscreenCallback;
+  GetFullscreenCallback? _isFullscreenCallback;
+
+  void enterFullscreen() {
+    final callback = _enterFullscreenCallback;
+    if (callback != null) {
+      callback();
+    }
+  }
+
+  void exitFullscreen() {
+    final callback = _exitFullscreenCallback;
+    if (callback != null) {
+      callback();
+    }
+  }
+
+  bool get isFullscreen => _isFullscreenCallback?.call() ?? false;
 
   void loadVideo(String videoId) {
     final callback = _loadVideoCallback;
@@ -161,5 +181,23 @@ class ControllerProxy {
     GetDurationCallback getDurationCallback,
   ) async {
     _getDurationCallback = getDurationCallback;
+  }
+
+  Future<void> setEnterFullscreenCallback(
+    MethodCallback enterFullscreenCallback,
+  ) async {
+    _enterFullscreenCallback = enterFullscreenCallback;
+  }
+
+  Future<void> setExitFullscreenCallback(
+    MethodCallback exitFullscreenCallback,
+  ) async {
+    _exitFullscreenCallback = exitFullscreenCallback;
+  }
+
+  Future<void> setIsFullscreenCallback(
+    GetFullscreenCallback isFullscreenCallback,
+  ) async {
+    _isFullscreenCallback = isFullscreenCallback;
   }
 }

@@ -22,11 +22,6 @@ final class KinescopeIosDownloads: NSObject, KinescopeVideoDownloadableDelegate 
     private var records: [String: [String: Any]] = [:]
     private var lastProgressEmit: [String: CFTimeInterval] = [:]
 
-    func reattach() {
-        attached = false
-        ensureAttached()
-    }
-
     func ensureAttached() {
         guard !attached else {
             return
@@ -176,7 +171,7 @@ final class KinescopeIosDownloads: NSObject, KinescopeVideoDownloadableDelegate 
     }
 
     func catalog(result: @escaping FlutterResult) {
-        KinescopeDashboard.videos { outcome in
+        KinescopeApiHelper.videos { outcome in
             switch outcome {
             case .success(let videos):
                 result(videos.map { video in
@@ -186,6 +181,12 @@ final class KinescopeIosDownloads: NSObject, KinescopeVideoDownloadableDelegate 
                     ]
                     if let duration = video.duration {
                         item["duration"] = duration
+                    }
+                    if let poster = video.posterURL?.absoluteString {
+                        item["posterUrl"] = poster
+                    }
+                    if let summary = video.summary, !summary.isEmpty {
+                        item["subtitle"] = summary
                     }
                     return item
                 })

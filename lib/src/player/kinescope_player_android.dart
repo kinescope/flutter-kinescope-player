@@ -16,6 +16,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_kinescope_sdk/src/data/player_error.dart';
 import 'package:flutter_kinescope_sdk/src/kinescope_player_controller.dart';
 import 'package:flutter_kinescope_sdk/src/platform/kinescope_android_bridge.dart';
 import 'package:flutter_kinescope_sdk/src/platform/kinescope_player_options.dart';
@@ -23,7 +24,6 @@ import 'package:flutter_kinescope_sdk/src/player/kinescope_android_fullscreen.da
 import 'package:flutter_kinescope_sdk/src/player/kinescope_android_platform_view.dart';
 
 const _viewType = 'kinescope-player-view';
-const _androidViewKey = ValueKey<String>('kinescope_player_view');
 
 class KinescopePlayerAndroid extends StatefulWidget {
   final KinescopePlayerController controller;
@@ -43,6 +43,17 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
   final _bridge = KinescopeAndroidBridge.instance;
   int? _playerId;
   var _isFullscreen = false;
+
+  /// Bumped when the native side asks to recreate the PlatformView: protected
+  /// HLS (live DRM) renders only into a SurfaceView, the default view uses a
+  /// TextureView. Playback continues — the player lives in the native registry.
+  var _viewGeneration = 0;
+
+  /// The PlatformView is built once the first load has finished, so the native
+  /// factory already knows the video and picks the right surface: SurfaceView for
+  /// protected HLS (live DRM). Building it earlier drew the poster and the live
+  /// badge in a TextureView view that was then recreated — a visible flash.
+  var _viewReady = false;
   StreamSubscription<Map<dynamic, dynamic>>? _playerEventsSubscription;
   static const _methodChannel = MethodChannel('flutter_kinescope_sdk');
 
@@ -63,7 +74,7 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
       return;
     }
 
-    setState(() => _playerId = playerId);
+    _playerId = playerId;
 
     _playerEventsSubscription = _bridge.playerEvents.listen(_handlePlayerEvent);
     _methodChannel.setMethodCallHandler(_handleNativeUiEvents);
@@ -78,9 +89,28 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
       ..setSeekToCallback(_proxySeekTo)
       ..setSetVolumeCallback(_proxySetVolume)
       ..setMuteCallback(_proxyMute)
-      ..setUnuteCallback(_proxyUnmute);
+      ..setUnuteCallback(_proxyUnmute)
+      ..setEnterFullscreenCallback(_proxyEnterFullscreen)
+      ..setExitFullscreenCallback(_proxyExitFullscreen)
+      ..setIsFullscreenCallback(() => _isFullscreen);
 
-    await _bridge.loadVideo(playerId, widget.controller.videoId);
+    await _loadVideo(playerId, widget.controller.videoId);
+    if (mounted) {
+      setState(() => _viewReady = true);
+    }
+  }
+
+  /// Loads a video and reports failures to [KinescopePlayerController.errors].
+  Future<void> _loadVideo(int playerId, String videoId) async {
+    try {
+      await _bridge.loadVideo(playerId, videoId);
+    } on PlatformException catch (error) {
+      if (mounted && !widget.controller.errorController.isClosed) {
+        widget.controller.errorController.add(
+          KinescopePlayerError(code: error.code, message: error.message),
+        );
+      }
+    }
   }
 
   Future<void> _handleNativeUiEvents(MethodCall call) async {
@@ -118,6 +148,13 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
     }
 
     final type = event['type'];
+    if (type == 'recreateView') {
+      if (mounted) {
+        setState(() => _viewGeneration++);
+      }
+      return;
+    }
+
     if (type == 'status') {
       final status = statusFromAndroidEvent(event['status'] as String?);
       if (status != null && !widget.controller.statusController.isClosed) {
@@ -139,7 +176,7 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
     if (playerId == null) {
       return;
     }
-    _bridge.loadVideo(playerId, videoId);
+    unawaited(_loadVideo(playerId, videoId));
   }
 
   void _proxyPlay() {
@@ -214,6 +251,22 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
     _bridge.unmute(playerId);
   }
 
+  void _proxyEnterFullscreen() {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return;
+    }
+    _bridge.enterFullscreen(playerId);
+  }
+
+  void _proxyExitFullscreen() {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return;
+    }
+    _bridge.exitFullscreen(playerId);
+  }
+
   Future<bool> _interceptFullscreenPop() async {
     if (!_isFullscreen) {
       return false;
@@ -266,12 +319,12 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
 
   Widget _buildPlayerBody(BuildContext context) {
     final playerId = _playerId;
-    if (playerId == null) {
+    if (playerId == null || !_viewReady) {
       return kinescopeAndroidPlayerPlaceholder(aspectRatio: widget.aspectRatio);
     }
 
     final androidView = KinescopeAndroidPlatformView(
-      key: _androidViewKey,
+      key: ValueKey<String>('kinescope_player_view_$_viewGeneration'),
       viewType: _viewType,
       creationParams: {'playerId': playerId},
       gestureRecognizers: kinescopeAndroidViewGestureRecognizers(),

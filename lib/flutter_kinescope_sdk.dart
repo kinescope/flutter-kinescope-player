@@ -12,10 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+export 'src/data/player_error.dart';
 export 'src/data/player_parameters.dart';
 export 'src/data/player_status.dart';
 export 'src/data/player_time_update.dart';
 export 'src/kinescope_player_controller.dart';
+export 'src/kinescope_warmup.dart';
+export 'src/kinescope_sdk_info.dart';
 export 'src/platform/kinescope_android_bridge.dart'
     show
         KinescopeCatalogVideo,

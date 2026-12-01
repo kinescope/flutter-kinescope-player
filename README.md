@@ -1,4 +1,4 @@
-# Flutter Kinescope SDK
+# Kinescope Player SDK Flutter (Dart)
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://kinescope.io/)
 
@@ -9,63 +9,46 @@ Under the hood there are **three implementations**:
 
 | Part | Platforms | Engine |
 | ---- | --------- | ------ |
-| **Native** | Android | [`kotlin-kinescope-player` 0.1.5](https://github.com/kinescope/kotlin-kinescope-player) · ExoPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
-| **Native** | iOS | [`ios-kinescope-player` 1.0.3](https://github.com/kinescope/ios-kinescope-player) · AVPlayer · native UI (fullscreen, PiP, settings, offline) |
+| **Native** | Android | [`kotlin-kinescope-player` 0.1.23](https://github.com/kinescope/kotlin-kinescope-player) · ExoPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
+| **Native** | iOS | [`ios-kinescope-player` 1.0.5](https://github.com/kinescope/ios-kinescope-player) · AVPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
 | **Embed** | Web | Kinescope iframe / JS API |
 
-## Documentation
+## Key features
 
-| | |
-| --- | --- |
-| [**Android (native)**](doc/android-native.md) | Setup, UI, PiP, orientation, offline / DRM, quality picker |
-| [**iOS (native)**](doc/ios-native.md) | KinescopeSDK 1.0.3, fullscreen, PiP, DRM token, offline |
-| [**Web (embed)**](doc/embed-webview.md) | iframe / JS player, embed parameters |
-| [**Shared API**](doc/api.md) | `KinescopePlayerController`, shared `PlayerParameters` |
-| [Changelog](CHANGELOG.md) | Release history |
+- **Native players** — Android (ExoPlayer) and iOS (AVPlayer) with the native Kinescope UI: fullscreen (button, from code, on rotation), Picture-in-Picture, settings, subtitles, chapters. Web uses the embed.
+- **DRM** — Widevine on Android, FairPlay on iOS, for VOD and protected live, with no extra DRM setup. Protected live on Android needs 7.1+. Authorization Backend token and domain restrictions (`referer`) are supported.
+- **Offline downloads** — download a video at a chosen quality and play it without a network, DRM-protected videos included:
+  - **Quality picker** — one rendition is saved, and the player settings show that quality on playback. Without a height the highest quality is downloaded.
+  - **Any source** — a Kinescope video id, a `kinescope.io` page / embed URL, or a direct HLS manifest (`.m3u8`; DASH `.mpd` on Android).
+  - **DRM offline** — Widevine offline license on Android, persistent FairPlay key on iOS.
+  - **Progress and library** — progress and state stream, list of downloads, remove.
+  - **Account catalog** — the videos of the API token's account (title, duration, poster). A video without DRM downloads by id or link with no token; on Android the token is also used for DRM licenses.
+  - **Background** — Android downloads in a foreground service with a notification; iOS uses a background download session that resumes after the app restarts.
+  - **Offline player** — `KinescopeOfflinePlayer` plays the file with the same native UI as online.
+- **Live** — live badge and the scheduled start time before the broadcast (with a countdown on Android).
+- **Customization** — accent color, per-element visibility of the controls, watermark, `preload`.
+- **Control from Dart** — play, pause, seek, volume, fullscreen, status / time streams and an error stream on `KinescopePlayerController`.
 
 ## Installation
 
 ```yaml
 dependencies:
-  flutter_kinescope_sdk: ^0.2.6
+  flutter_kinescope_sdk: ^0.2.7
 ```
 
-| | |
-| --- | --- |
-| Flutter | `>= 3.35.0` |
-| Dart | `>= 3.9.0 < 4.0.0` |
-| Android | `minSdk 24`, **JDK 17** |
-| iOS | Swift, **iOS 15**, Xcode |
+Requirements, platform setup, quick start → [Getting started](doc/getting-started.md).
 
-Android setup (manifest, API key, JDK) → [doc/android-native.md](doc/android-native.md).
+## Documentation
 
-iOS setup (deployment target, CocoaPods tag, PiP) → [doc/ios-native.md](doc/ios-native.md).
+| [**Android →**](doc/android-native.md) | [**iOS →**](doc/ios-native.md) | [**Web →**](doc/embed-webview.md) | [**All platforms →**](doc/api.md) |
+| :---: | :---: | :---: | :---: |
+| Native · ExoPlayer | Native · AVPlayer | Kinescope embed | Shared API: widget, controller, all parameters |
 
-## Quick start
+&nbsp;
 
-```dart
-KinescopePlayer(
-  controller: KinescopePlayerController(
-    'yourVideoId',
-    parameters: const PlayerParameters(
-      autoplay: true,
-      muted: true,
-    ),
-  ),
-  aspectRatio: 16 / 9,
-)
-```
-
-Same widget everywhere: native player on Android and iOS, embed on Web.
-
-## Example
-
-```bash
-cd example
-flutter run
-```
-
-The demo menu opens the player, sample videos with subtitles and chapters, and offline downloads with a quality picker on Android and iOS.
+| [**Getting started →**](doc/getting-started.md) | [**Example app →**](doc/example-app.md) | [**Changelog →**](CHANGELOG.md) |
+| :---: | :---: | :---: |
+| Requirements, platform setup, first player | Demo app: screens and how to run it | What changed in each version |
 
 ## License
 
