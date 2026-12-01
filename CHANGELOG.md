@@ -21,7 +21,7 @@ Android player updated to **kotlin-kinescope-player 0.1.23**, iOS player to **io
 - Fullscreen from code: `KinescopePlayerController.enterFullscreen()`, `exitFullscreen()`, `isFullscreen`. Works with `controls: false`; fires `onEnterFullScreen` / `onExitFullScreen`
 - `PlayerParameters.fullscreenOnRotate` — enter / exit fullscreen when the device rotates (landscape videos only, respects the auto-rotate lock). Off by default
 - UI customization: `accentColor`; per-element flags `showPlayPauseButton`, `showSeekBar`, `showTime`, `showOptionsButton`, `showFullscreenButton`, `showChaptersButton`, `showSubtitlesButton`
-- Watermark: `WatermarkParameters` (`random` / `stripes`) is drawn over the picture in inline, fullscreen, PiP and offline players. A watermark set in the Kinescope dashboard is drawn by the native player — no code needed
+- Watermark: `WatermarkParameters` is drawn over the picture in inline, fullscreen, PiP and offline players with all fields (`text`, `mode`, `scale`, `displayTimeout`, `color`), the same way as kotlin-kinescope-player draws the dashboard watermark. A watermark set in the Kinescope dashboard is drawn by the native player — no code needed
 
 ### Android — fixes
 
@@ -81,7 +81,7 @@ Android player updated to **kotlin-kinescope-player 0.1.23**, iOS player to **io
 
 ### Shared
 
-- `WatermarkParameters`: the same fields as the Kinescope watermark — `text`, `mode`, `scale`, `displayTimeout` (`WatermarkDisplayTimeout`), `color`. Web passes them all to the embed; Android applies `text` and `mode`; iOS draws the watermark configured in Kinescope with all these fields
+- `WatermarkParameters`: the same fields as the Kinescope watermark — `text`, `mode`, `scale`, `displayTimeout` (`WatermarkDisplayTimeout`), `color`. Web passes them all to the embed; Android draws them all, the same way as kotlin-kinescope-player draws the dashboard watermark; iOS draws the watermark configured in Kinescope with all these fields
 
 ### Example app
 

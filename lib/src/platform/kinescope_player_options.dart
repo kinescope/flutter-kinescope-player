@@ -94,12 +94,26 @@ Map<String, dynamic> kinescopePlayerOptionsMap(
     }
   });
 
-  final watermarkText = parameters.watermark.text?.trim();
+  final watermark = parameters.watermark;
+  final watermarkText = watermark.text?.trim();
   if (watermarkText != null && watermarkText.isNotEmpty) {
-    final watermarkMode = parameters.watermark.mode?.trim();
-    options['watermark'] = <String, String>{
+    final watermarkMode = watermark.mode?.trim();
+    final watermarkColor = watermark.color?.trim();
+    final scale = watermark.scale;
+    final timeout = watermark.displayTimeout;
+    options['watermark'] = <String, Object>{
       'text': watermarkText,
       if (watermarkMode != null && watermarkMode.isNotEmpty) 'mode': watermarkMode,
+      if (scale != null) 'scale': scale,
+      if (timeout != null)
+        'displayTimeout': timeout.visible == timeout.hidden
+            ? timeout.visible
+            : <String, int>{
+                'visible': timeout.visible,
+                'hidden': timeout.hidden,
+              },
+      if (watermarkColor != null && watermarkColor.isNotEmpty)
+        'color': watermarkColor,
     };
   }
 

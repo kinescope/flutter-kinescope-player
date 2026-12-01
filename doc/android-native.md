@@ -194,23 +194,59 @@ parameters: const PlayerParameters(
 
 ## Watermark
 
+On Android there are two watermarks, and both are drawn the same way:
+
+| Source | Who draws it | How to set it |
+| ------ | ------------ | ------------- |
+| Kinescope dashboard (player template, `sdk.watermark`) | kotlin-kinescope-player | In the dashboard, no code |
+| `PlayerParameters.watermark` (`WatermarkParameters`) | The plugin, as an exact copy of the native drawing | In code, see below |
+
+When both are set, both are shown. Use the one from code for per-user text (email, user id) that the dashboard cannot know.
+
+### From code
+
 ```dart
 parameters: const PlayerParameters(
   watermark: WatermarkParameters(
     text: 'user@example.com',
     mode: 'random', // or 'stripes'
+    scale: 0.3,
+    displayTimeout: WatermarkDisplayTimeout(visible: 5000, hidden: 2000),
+    color: '#FFFFFF66',
   ),
 ),
 ```
 
-| `mode` | |
-| ------ | --- |
-| `random` (default) | Text jumps to a random place every 6 s |
-| `stripes` | Text repeated in diagonal rows over the whole picture |
+| Field | Description | Default |
+| ----- | ----------- | ------- |
+| `text` | Watermark text. Empty or blank: no watermark | — |
+| `mode` | `random`: the text jumps to a random place every 6 s. `stripes`: the text repeated in rows at −30° over the whole picture. Any other value: `random` | `random` |
+| `scale` | Text width as a share of the picture width. Values above `1` are treated as `1`; `0`, negative or not set: default | `0.25` |
+| `displayTimeout` | Blinking, ms. `WatermarkDisplayTimeout(visible: 5000, hidden: 2000)`: shown 5 s, hidden 2 s. `WatermarkDisplayTimeout.both(3000)`: shown and hidden 3 s each. Not set or `0`: always shown | always shown |
+| `color` | CSS colour `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA` (alpha last, like CSS). Invalid value: default | white, 40 % |
 
-The watermark covers only the picture (not the letterbox bars), follows pinch-to-zoom and stays on in fullscreen, PiP and `KinescopeOfflinePlayer`. White, 40 % opacity, about a quarter of the video width.
+### Examples
 
-A watermark configured in the Kinescope dashboard (`sdk.watermark`) is drawn by the native player on its own — no code needed. When both are set, both are shown.
+```dart
+// Stripes over the whole picture, red at 50 %
+WatermarkParameters(text: 'Confidential', mode: 'stripes', color: '#FF000080')
+
+// Large text that blinks: 3 s on, 3 s off, new place each time
+WatermarkParameters(
+  text: 'user-42',
+  scale: 0.5,
+  displayTimeout: WatermarkDisplayTimeout.both(3000),
+)
+```
+
+### Behaviour
+
+- Same as the native watermark: the same defaults, bold font with a light shadow, font size limits (at least 10 sp, at most 15 % of the picture height), interval and stripe angle.
+- With `displayTimeout` the text moves to a new place each time it appears; in `stripes` mode it blinks in place.
+- Covers only the picture, not the letterbox bars, and follows pinch-to-zoom.
+- Stays on in inline, fullscreen, Picture-in-Picture and `KinescopeOfflinePlayer`.
+- Takes no touches: the controls under it keep working.
+- Pass it before the first load, like other `PlayerParameters`.
 
 ---
 
@@ -306,7 +342,7 @@ Chrome is drawn by the native SDK, not a Flutter overlay.
 | **Settings → Quality** | Names from `quality_map` (e.g. `480p`) |
 | **PiP** | System PiP when the Activity opts in |
 | **Captions** | Above the control bar · search in Settings → Subtitles |
-| **Watermark** | Dashboard `sdk.watermark` (text, `random` / `stripes`, blinking, colour) + `WatermarkParameters` |
+| **Watermark** | Dashboard `sdk.watermark` + `WatermarkParameters`, both with text, `random` / `stripes`, scale, blinking, colour |
 
 ---
 

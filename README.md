@@ -44,7 +44,11 @@ Requirements, platform setup, quick start → [Getting started](doc/getting-star
 | :---: | :---: | :---: | :---: |
 | Native · ExoPlayer | Native · AVPlayer | Kinescope embed | Shared API: widget, controller, all parameters |
 
-[Getting started](doc/getting-started.md) · [Example app](doc/example-app.md) · [Changelog](CHANGELOG.md)
+&nbsp;
+
+| [**Getting started →**](doc/getting-started.md) | [**Example app →**](doc/example-app.md) | [**Changelog →**](CHANGELOG.md) |
+| :---: | :---: | :---: |
+| Requirements, platform setup, first player | Demo app: screens and how to run it | What changed in each version |
 
 ## License
 

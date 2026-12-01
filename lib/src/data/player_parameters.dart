@@ -189,9 +189,9 @@ class PlayerParameters {
 /// Watermark over the video. The same fields as the watermark of a Kinescope
 /// player template (`sdk.watermark` in the video metadata).
 ///
-/// - Android: the plugin draws [text] and [mode] over the picture (inline,
-///   fullscreen, PiP), in addition to a watermark configured in Kinescope.
-///   [scale], [displayTimeout] and [color] are not applied on Android yet.
+/// - Android: the plugin draws it over the picture (inline, fullscreen, PiP,
+///   offline) with all its fields, the same way kotlin-kinescope-player draws
+///   the watermark configured in Kinescope. Both are shown when both are set.
 /// - iOS: KinescopeSDK draws the watermark configured in Kinescope, with all
 ///   its fields. These values are not used: KinescopeSDK has no API to set a
 ///   watermark from code.

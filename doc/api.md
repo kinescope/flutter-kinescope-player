@@ -106,7 +106,7 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `speedbtn` | Visibility of the playback rate button (Android: speed in Settings). iOS: speed is inside the settings menu and cannot be hidden alone. | — | ✓ | — | ✓ |
 | `header` | Visibility of the header (title / author). | — | ✓ | ✓ | ✓ |
 | `disableFiles` | Hide additional materials. | — | ✓ | ✓ | ✓ |
-| `watermark` | Watermark via [`WatermarkParameters`](#watermarkparameters) (`mode`, `text`). Android draws it over the picture, in addition to a dashboard watermark. iOS draws the dashboard watermark only and ignores these values. | empty | ✓ | server | ✓ |
+| `watermark` | Your own watermark over the video via [`WatermarkParameters`](#watermarkparameters). A watermark set in the Kinescope dashboard is shown on its own, no code needed. | empty | ✓ + server | server | ✓ |
 | `allowsBackgroundPlayback` | Keep the sound playing in the background. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
 | `nowPlaying` | Lock Screen and Control Center controls. One player at a time. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
 | `keepScreenOn` | Keep the screen on while the player is on screen, also paused, buffering or before a live broadcast starts. Android keeps the screen on while playing by itself. | `false` | — | ✓ | — |
@@ -150,11 +150,13 @@ The same fields as the watermark of a Kinescope player template (`sdk.watermark`
 | ----- | ----------- | ------- | :---: | :---: | :---: |
 | `text` | Watermark text. Empty or blank: no watermark. | — | ✓ | server | ✓ |
 | `mode` | `random` moves the text around the frame every 6 seconds; `stripes` draws diagonal rows over the whole frame. | `random` | ✓ | server | ✓ |
-| `scale` | Text width as a share of the frame width. | `0.25` | — | server | ✓ |
-| `displayTimeout` | Blinking, ms: `WatermarkDisplayTimeout(visible:, hidden:)` or `WatermarkDisplayTimeout.both(ms)` (same show and hide time). | always shown | — | server | ✓ |
-| `color` | CSS colour `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`. | white, 40% | — | server | ✓ |
+| `scale` | Text width as a share of the frame width. | `0.25` | ✓ | server | ✓ |
+| `displayTimeout` | Blinking, ms: `WatermarkDisplayTimeout(visible:, hidden:)` or `WatermarkDisplayTimeout.both(ms)` (same show and hide time). | always shown | ✓ | server | ✓ |
+| `color` | CSS colour `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`. | white, 40% | ✓ | server | ✓ |
 
 **server** — on iOS, KinescopeSDK draws the watermark configured in Kinescope, with all these fields (`text`, `mode`, `scale`, `display_timeout`, `color`), including fullscreen, pinch zoom and offline. Values from Flutter are not used on iOS: KinescopeSDK has no API to set a watermark from code.
+
+On Android the dashboard watermark is drawn by kotlin-kinescope-player as well; a watermark from `WatermarkParameters` is drawn by the plugin on top of it with all these fields, the same way as the native player draws the dashboard one.
 
 ```dart
 const WatermarkParameters(
