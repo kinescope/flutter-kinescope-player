@@ -17,7 +17,7 @@ Native side of the SDK: [`ios-kinescope-player` **1.0.5**](https://github.com/ki
 | Subtitles | settings menu in the native chrome |
 | `drmAuthToken` | ✓ on the video metadata request |
 | `referer` (domain restrictions) | ✓ SDK config, applied before load |
-| Offline download / FairPlay through `KinescopeOfflineDownload` | ✓ same Flutter API as Android |
+| Offline download / FairPlay through `KinescopeOfflineDownload` | ✓ |
 | Offline playback | `KinescopeOfflinePlayer` plays the downloaded file |
 
 `KinescopeOfflineDownload` lists qualities, downloads one HLS rendition with FairPlay, and reports progress at most twice a second. `KinescopeOfflinePlayer` plays the local file and keeps the rendition chosen at download time, so the settings gear shows that quality. Subtitles and chapters stay in the native player chrome when the video has them.
@@ -98,7 +98,7 @@ A public video plays without a dashboard token. Pass the token to `KinescopeOffl
 
 ## Online playback
 
-Same widget as on Android:
+`KinescopePlayer` with a `KinescopePlayerController`:
 
 ```dart
 KinescopePlayer(
@@ -235,7 +235,7 @@ The first player after an install starts the iOS media services, decodes the pla
 WidgetsBinding.instance.addPostFrameCallback((_) => KinescopeWarmup.start());
 ```
 
-Call it once, from the first screen. It plays nothing. Does nothing on Android and Web. Judge launch speed in a release or profile build: a debug build is much slower on the first open.
+Call it once, from the first screen. It plays nothing. Judge launch speed in a release or profile build: a debug build is much slower on the first open.
 
 ### Live and protected live
 
@@ -276,4 +276,4 @@ Chrome is drawn by `KinescopeSDK`, not a Flutter overlay.
 
 Flutter `onEnterFullScreen` / `onExitFullScreen` run when that native fullscreen controller is presented or dismissed. Back leaves fullscreen before the route pops.
 
-`onEnterPictureInPicture` / `onExitPictureInPicture` are Android-only. On iOS, PiP is the button in the native chrome.
+`onEnterPictureInPicture` / `onExitPictureInPicture` are not called on iOS. PiP is the button in the native chrome.
