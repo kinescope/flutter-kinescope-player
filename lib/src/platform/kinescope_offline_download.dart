@@ -56,6 +56,15 @@ class KinescopeOfflineDownload {
         _bridge.downloadEvents.listen(_handleDownloadEvent);
   }
 
+  /// Replaces the Kinescope API token used for the catalog and offline DRM
+  /// licenses. `null` or empty clears it. Android only.
+  Future<void> setApiKey(String? apiKey) async {
+    if (!isSupported) {
+      return;
+    }
+    await _bridge.configure(apiKey: apiKey?.trim() ?? '');
+  }
+
   Future<void> startDownload({
     required String contentId,
     required String manifestUri,

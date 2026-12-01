@@ -43,6 +43,16 @@ class KinescopeFullscreenController(
     /** Invoked after [KinescopePlayerView.switchTargetView] in either direction. */
     var onAfterSwitchTargetView: (() -> Unit)? = null
 
+    /**
+     * Enter fullscreen when a landscape video's device is turned to landscape and exit when
+     * turned back to portrait (kotlin-kinescope-player 0.1.21+). Off by default.
+     */
+    var fullscreenOnRotate: Boolean = false
+        set(value) {
+            field = value
+            orientationController?.fullscreenOnRotate = value
+        }
+
     fun attach(
         inlineView: KinescopePlayerView,
         player: KinescopeVideoPlayer,
@@ -65,6 +75,18 @@ class KinescopeFullscreenController(
             fullscreenView
         } else {
             inlineView
+        }
+    }
+
+    /**
+     * Enters fullscreen from code (`KinescopePlayerController.enterFullscreen`).
+     * Works with `controls = false` / hidden fullscreen button.
+     */
+    fun requestEnterFullscreen() {
+        mainHandler.post {
+            if (!isVideoFullscreen) {
+                enterFullscreen()
+            }
         }
     }
 
@@ -202,6 +224,8 @@ class KinescopeFullscreenController(
             setIsFullscreen(true)
             applyTemplateOptions()
         }
+        KinescopeClientWatermark.install(fullscreenPlayerView, player)
+        player?.let { KinescopeChromeSupport.install(fullscreenPlayerView, it, fullscreen = true) }
 
         val container = FrameLayout(activity).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -265,6 +289,14 @@ class KinescopeFullscreenController(
                 listOfNotNull(inlineView, fullscreenView)
             },
         ).also {
+            it.fullscreenOnRotate = fullscreenOnRotate
+            it.onRotateFullscreenRequest = { enter ->
+                mainHandler.post {
+                    if (enter != isVideoFullscreen) {
+                        toggleFullscreen()
+                    }
+                }
+            }
             it.attach()
             it.setFullscreen(isVideoFullscreen)
         }

@@ -57,6 +57,10 @@ class KinescopeAndroidBridge {
     return _methodChannel.invokeMethod<void>('hidePlayerView', playerId);
   }
 
+  Future<void> enterFullscreen(int playerId) {
+    return _methodChannel.invokeMethod<void>('enterFullscreen', playerId);
+  }
+
   Future<void> exitFullscreen(int playerId) {
     return _methodChannel.invokeMethod<void>('exitFullscreen', playerId);
   }
@@ -441,10 +445,18 @@ class KinescopeCatalogVideo {
   final String title;
   final double? durationSeconds;
 
+  /// Second line from the dashboard, if any.
+  final String? subtitle;
+
+  /// Small poster image for lists, if any.
+  final String? posterUrl;
+
   const KinescopeCatalogVideo({
     required this.id,
     required this.title,
     this.durationSeconds,
+    this.subtitle,
+    this.posterUrl,
   });
 
   factory KinescopeCatalogVideo.fromMap(Map<String, dynamic> map) {
@@ -453,6 +465,8 @@ class KinescopeCatalogVideo {
       id: map['id'] as String? ?? '',
       title: map['title'] as String? ?? 'Untitled',
       durationSeconds: duration is num ? duration.toDouble() : null,
+      subtitle: map['subtitle'] as String?,
+      posterUrl: map['posterUrl'] as String?,
     );
   }
 

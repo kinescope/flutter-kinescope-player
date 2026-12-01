@@ -161,6 +161,7 @@ class KinescopePipHostController(
         ensureOverlay(activity)
         val overlay = overlayContainer ?: return
         val host = hostView ?: return
+        KinescopeClientWatermark.install(host, videoPlayer)
 
         host.visibility = View.VISIBLE
         overlay.isVisible = true
@@ -352,7 +353,11 @@ class KinescopePipHostController(
             return
         }
 
-        val pipHostView = KinescopeFlutterPlayerViewFactory.createPipOverlay(activity).apply {
+        val secureSurface = player?.getVideo()?.requiresHlsWidevine == true
+        val pipHostView = KinescopeFlutterPlayerViewFactory.createPipOverlay(
+            activity,
+            secureSurface = secureSurface,
+        ).apply {
             applyTemplateOptions()
         }
 

@@ -16,7 +16,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
+import 'package:flutter_kinescope_sdk_example/kinescope_demo_config.dart';
 import 'package:flutter_kinescope_sdk_example/theme/demo_theme.dart';
+import 'package:flutter_kinescope_sdk_example/widgets/demo_widgets.dart';
 
 class OfflineAddDownloadPage extends StatefulWidget {
   const OfflineAddDownloadPage({Key? key}) : super(key: key);
@@ -38,10 +40,21 @@ class _OfflineAddDownloadPageState extends State<OfflineAddDownloadPage> {
   bool _startingFromUrl = false;
   String? _error;
 
+  /// Catalog failure (no or wrong API token). Download by link still works.
+  String? _catalogError;
+
   @override
   void initState() {
     super.initState();
+    // The catalog follows the token: entered or changed anywhere in the app.
+    KinescopeDemoConfig.apiKeyNotifier.addListener(_onApiKeyChanged);
     _init();
+  }
+
+  void _onApiKeyChanged() {
+    if (mounted) {
+      _reload();
+    }
   }
 
   Future<void> _init() async {
@@ -90,18 +103,24 @@ class _OfflineAddDownloadPageState extends State<OfflineAddDownloadPage> {
     });
 
     try {
-      final results = await Future.wait([
-        _downloads.getVideoCatalog(),
-        _downloads.getAllDownloads(),
-      ]);
+      final downloads = await _downloads.getAllDownloads();
+      // The catalog needs the API token; without it only download by link.
+      var catalog = const <KinescopeCatalogVideo>[];
+      String? catalogError;
+      if (KinescopeDemoConfig.hasApiKey) {
+        try {
+          catalog = await _downloads.getVideoCatalog();
+        } on Object catch (error) {
+          catalogError = error.toString();
+        }
+      }
       if (!mounted) {
         return;
       }
       setState(() {
-        _catalog = results[0] as List<KinescopeCatalogVideo>;
-        _downloadsByVideoId = _indexDownloadsByVideoId(
-          results[1] as List<KinescopeDownloadInfo>,
-        );
+        _catalog = catalog;
+        _catalogError = catalogError;
+        _downloadsByVideoId = _indexDownloadsByVideoId(downloads);
         _loading = false;
       });
     } on Object catch (error) {
@@ -163,10 +182,16 @@ class _OfflineAddDownloadPageState extends State<OfflineAddDownloadPage> {
 
   @override
   void dispose() {
+    KinescopeDemoConfig.apiKeyNotifier.removeListener(_onApiKeyChanged);
     _progressTimer?.cancel();
     _subscription?.cancel();
     _urlController.dispose();
     super.dispose();
+  }
+
+  Future<void> _enterApiKey() async {
+    // The catalog reloads through apiKeyNotifier.
+    await showApiKeyDialog(context);
   }
 
   Future<void> _startDownloadFromUrl() async {
@@ -438,7 +463,21 @@ class _OfflineAddDownloadPageState extends State<OfflineAddDownloadPage> {
           ),
         ),
         const Divider(height: 24),
-        if (_catalog.isEmpty)
+        if (!KinescopeDemoConfig.hasApiKey)
+          _CatalogNotice(
+            text: 'Enter the API token to see videos from your account. '
+                'Download by link works without it.',
+            action: 'Enter API token',
+            onPressed: _enterApiKey,
+          )
+        else if (_catalogError != null)
+          _CatalogNotice(
+            text: 'Failed to load the catalog. Check the API token.\n'
+                '$_catalogError',
+            action: 'Change API token',
+            onPressed: _enterApiKey,
+          )
+        else if (_catalog.isEmpty)
           const Padding(
             padding: EdgeInsets.all(24),
             child: Text(
@@ -465,6 +504,40 @@ class _OfflineAddDownloadPageState extends State<OfflineAddDownloadPage> {
             ];
           }),
       ],
+    );
+  }
+}
+
+class _CatalogNotice extends StatelessWidget {
+  final String text;
+  final String action;
+  final VoidCallback onPressed;
+
+  const _CatalogNotice({
+    required this.text,
+    required this.action,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DemoMenuCard(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            text,
+            style: const TextStyle(color: DemoTheme.emptyText, fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton(
+            style: DemoTheme.compactAccentButtonStyle(),
+            onPressed: onPressed,
+            child: Text(action),
+          ),
+        ],
+      ),
     );
   }
 }

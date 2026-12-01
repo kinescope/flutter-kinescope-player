@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:ui' show Color;
+
 import 'package:flutter_kinescope_sdk/src/data/player_parameters.dart';
 
 Map<String, dynamic> kinescopePlayerOptionsMap(
@@ -45,5 +47,77 @@ Map<String, dynamic> kinescopePlayerOptionsMap(
     options['referer'] = referer;
   }
 
+  // Web embed parameters applied natively by kotlin-kinescope-player 0.1.21+ / 0.1.22+.
+  // Only explicitly set values are sent, so native defaults stay untouched.
+  final externalId = parameters.externalId?.trim();
+  if (externalId != null && externalId.isNotEmpty) {
+    options['externalId'] = externalId;
+  }
+
+  final startTime = parameters.t;
+  if (startTime != null && startTime > 0) {
+    options['startTime'] = startTime;
+  }
+
+  final baseUrl = parameters.baseUrl?.trim();
+  if (baseUrl != null && baseUrl.isNotEmpty) {
+    options['baseUrl'] = baseUrl;
+  }
+
+  final userAgent = parameters.userAgent?.trim();
+  if (userAgent != null && userAgent.isNotEmpty) {
+    options['userAgent'] = userAgent;
+  }
+
+  <String, bool?>{
+    'dnt': parameters.dnt,
+    'autopause': parameters.autopause,
+    'header': parameters.header,
+    'transparent': parameters.transparent,
+    'autofocus': parameters.autofocus,
+    'background': parameters.background,
+    'disableFiles': parameters.disableFiles,
+    'speedbtn': parameters.speedbtn,
+    'preload': parameters.preload,
+    'fullscreenOnRotate': parameters.fullscreenOnRotate,
+    'showLiveAwaitingCover': parameters.showLiveAwaitingCover,
+    'showPlayPauseButton': parameters.showPlayPauseButton,
+    'showSeekBar': parameters.showSeekBar,
+    'showTime': parameters.showTime,
+    'showOptionsButton': parameters.showOptionsButton,
+    'showFullscreenButton': parameters.showFullscreenButton,
+    'showChaptersButton': parameters.showChaptersButton,
+    'showSubtitlesButton': parameters.showSubtitlesButton,
+  }.forEach((key, value) {
+    if (value != null) {
+      options[key] = value;
+    }
+  });
+
+  final watermarkText = parameters.watermark.text?.trim();
+  if (watermarkText != null && watermarkText.isNotEmpty) {
+    final watermarkMode = parameters.watermark.mode?.trim();
+    options['watermark'] = <String, String>{
+      'text': watermarkText,
+      if (watermarkMode != null && watermarkMode.isNotEmpty) 'mode': watermarkMode,
+    };
+  }
+
+  final accentColor = parameters.accentColor;
+  if (accentColor != null) {
+    options['accentColor'] = colorToAndroidHex(accentColor);
+  }
+
   return options;
+}
+
+/// `#RRGGBB`, or `#AARRGGBB` when not opaque (Android `Color.parseColor` format).
+String colorToAndroidHex(Color color) {
+  final argb = color.toARGB32();
+  final alpha = (argb >> 24) & 0xFF;
+  String hex(int value, int width) =>
+      value.toRadixString(16).padLeft(width, '0').toUpperCase();
+  return alpha == 0xFF
+      ? '#${hex(argb & 0xFFFFFF, 6)}'
+      : '#${hex(argb, 8)}';
 }

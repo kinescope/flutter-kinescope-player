@@ -52,7 +52,11 @@ controller.timeUpdateStream.listen((update) {
 | `mute()` | Mutes the player. | ✓ | ✓ |
 | `unmute()` | Unmutes the player. | ✓ | ✓ |
 | `setVolume(double volume)` | Sets volume `0.0`–`1.0`. **Android only.** | ✓ | — |
-| `dispose()` | Closes status and time-update streams. | ✓ | ✓ |
+| `enterFullscreen()` | Opens fullscreen from code. Works with `controls: false` / hidden fullscreen button. Fires `onEnterFullScreen`. | ✓ | — |
+| `exitFullscreen()` | Closes fullscreen from code. Fires `onExitFullScreen`. | ✓ | — |
+| `isFullscreen` | Whether the player is in fullscreen. | ✓ | — |
+| `errors` | Stream of `KinescopePlayerError` (`LOAD_FAILED`, `DRM_NOT_SUPPORTED`). | ✓ | — |
+| `dispose()` | Closes status, time-update and error streams. | ✓ | ✓ |
 
 ---
 
@@ -75,21 +79,31 @@ On **Android**, the native player applies a subset (marked in the **Android** co
 | `controls` | Show player controls. On Android: master switch for native chrome. | — | ✓ | ✓ |
 | `drmAuthToken` | Authorization Backend token (`drmauthtoken`) for DRM-protected videos. | — | ✓ | ✓ |
 | `showDefaultPoster` | Built-in default poster when metadata has no poster URL. | `true` | ✓ | — |
+| `accentColor` | Accent colour (`Color`): played part of the timeline and scrubber. | Kinescope brand | ✓ | — |
+| `showPlayPauseButton` | Show Play / Pause. `null` follows `controls`. | — | ✓ | — |
+| `showSeekBar` | Show the timeline. `null` follows `controls`. | — | ✓ | — |
+| `showTime` | Show current time / duration. Narrow inline layout always shows time while controls are on. | — | ✓ | — |
+| `showOptionsButton` | Show the options (⋯ / settings) button. | — | ✓ | — |
+| `showFullscreenButton` | Show the fullscreen button. `enterFullscreen()` still works when hidden. | — | ✓ | — |
+| `showChaptersButton` | Show the chapters button (when the video has chapters). | — | ✓ | — |
+| `showSubtitlesButton` | Show the CC button. By default shown only with `texttrack: true`. | — | ✓ | — |
+| `showLiveAwaitingCover` | Live: built-in cover before a scheduled broadcast starts. | `false` | ✓ | — |
+| `fullscreenOnRotate` | Enter / exit fullscreen when the device rotates (landscape videos only, respects auto-rotate lock). | `false` | ✓ | — |
 | `referer` | HTTP `Referer` when the video has **domain restrictions** in the dashboard. Must match an allow-listed domain. Default native referer is `https://kinescope.io/`. Does not open embedding on other sites. | — | ✓ | — |
-| `autofocus` | Set focus to the player. | `true` (embed) | — | ✓ |
-| `autopause` | Pause when appropriate (embed behaviour). | — | — | ✓ |
-| `preload` | Preload video metadata. | `true` (embed) | — | ✓ |
-| `userAgent` | Overrides default User-Agent. | — | — | ✓ |
-| `externalId` | Any string that represents a user on an external system (analytics). | `''` | — | ✓ |
-| `baseUrl` | Custom embed host. | — | — | ✓ |
-| `dnt` | Disable sent analytics. | — | — | ✓ |
-| `background` | Disable controls; typically used with autoplay / muted / loop. | — | — | ✓ |
-| `t` | Seek the video to this time (seconds) on load. | — | — | ✓ |
-| `transparent` | Transparent background color. | — | — | ✓ |
-| `speedbtn` | Visibility of the playback rate button. | — | — | ✓ |
-| `header` | Visibility of the header. | — | — | ✓ |
-| `disableFiles` | Hide additional materials. | — | — | ✓ |
-| `watermark` | Watermark via [`WatermarkParameters`](#watermarkparameters) (`mode`, `text`). | empty | — | ✓ |
+| `autofocus` | Set focus to the player. On Android: request focus once loaded (TV / D-pad). | `true` (embed) / `false` (Android) | ✓ | ✓ |
+| `autopause` | Pause this player when another one starts playing. | — | ✓ | ✓ |
+| `preload` | Preload video metadata. Android: `false` loads only metadata until the first play (ignored with `autoplay`). | `true` (embed) | ✓ | ✓ |
+| `userAgent` | Overrides default User-Agent (Android: video / subtitle / metadata requests). | — | ✓ | ✓ |
+| `externalId` | Any string that represents a user on an external system (analytics). | `''` | ✓ | ✓ |
+| `baseUrl` | Custom embed host (Android: base URL for `{videoId}.json` metadata). | — | ✓ | ✓ |
+| `dnt` | Disable sent analytics. | — | ✓ | ✓ |
+| `background` | Background video: autoplay, muted, loop, no controls. | — | ✓ | ✓ |
+| `t` | Seek the video to this time (seconds) on load. Ignored for live on Android. | — | ✓ | ✓ |
+| `transparent` | Transparent background color. | — | ✓ | ✓ |
+| `speedbtn` | Visibility of the playback rate button (Android: speed in Settings). | — | ✓ | ✓ |
+| `header` | Visibility of the header (title / author). | — | ✓ | ✓ |
+| `disableFiles` | Hide additional materials (Android: `showAttachments = !disableFiles`). | — | ✓ | ✓ |
+| `watermark` | Watermark via [`WatermarkParameters`](#watermarkparameters) (`mode`, `text`). Android draws it over the picture (inline, fullscreen, PiP, offline), in addition to a dashboard watermark. | empty | ✓ | ✓ |
 | `onEnterFullScreen` | Callback when entering fullscreen. | — | ✓ | ✓ |
 | `onExitFullScreen` | Callback when exiting fullscreen. | — | ✓ | ✓ |
 | `onEnterPictureInPicture` | Callback when entering PiP. | — | ✓ | — |
@@ -113,7 +127,7 @@ const PlayerParameters(
   userAgent: 'MyApp/1.0',
   externalId: 'user-123',
   watermark: WatermarkParameters(
-    mode: 'regular',
+    mode: 'random',
     text: 'Confidential',
   ),
   onEnterFullScreen: null, // or your callback
@@ -125,12 +139,12 @@ const PlayerParameters(
 
 | Field | Description |
 | ----- | ----------- |
-| `mode` | Watermark mode (embed). |
+| `mode` | `random` (default) — jumps around the frame; `stripes` — diagonal rows. |
 | `text` | Watermark text. |
 
 ```dart
 const WatermarkParameters(
-  mode: 'regular',
+  mode: 'random',
   text: 'Confidential',
 );
 ```
