@@ -1,4 +1,4 @@
-# Flutter Kinescope SDK
+# Kinescope Player SDK Flutter (Dart)
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://kinescope.io/)
 
