@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'flutter_kinescope_sdk'
-  s.version          = '0.2.6'
+  s.version          = '0.2.7'
   s.summary          = 'Flutter plugin for the Kinescope player.'
   s.description      = <<-DESC
 Native iOS player backed by KinescopeSDK 1.0.5.

@@ -27,7 +27,7 @@ Under the hood there are **three implementations**:
 
 ```yaml
 dependencies:
-  flutter_kinescope_sdk: ^0.2.6
+  flutter_kinescope_sdk: ^0.2.7
 ```
 
 | | |

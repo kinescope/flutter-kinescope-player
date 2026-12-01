@@ -24,7 +24,7 @@ abstract class KinescopeDemoConfig {
   );
 
   /// Shown in the home screen footer.
-  static const pluginVersion = '0.2.6';
+  static const pluginVersion = '0.2.7';
   static const iosSdkVersion = '1.0.5';
 
   static const _apiKeyPref = 'kinescope_demo_api_key';
