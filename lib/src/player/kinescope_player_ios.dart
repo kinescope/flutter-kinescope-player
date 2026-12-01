@@ -79,7 +79,8 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       ..setMuteCallback(_proxyMute)
       ..setUnuteCallback(_proxyUnmute)
       ..setEnterFullscreenCallback(_proxyEnterFullscreen)
-      ..setExitFullscreenCallback(_proxyExitFullscreen);
+      ..setExitFullscreenCallback(_proxyExitFullscreen)
+      ..setIsFullscreenCallback(() => _isFullscreen);
 
     await _bridge.loadVideo(playerId, widget.controller.videoId);
   }
@@ -98,14 +99,12 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       }
       parameters.onEnterFullScreen?.call();
       setState(() => _isFullscreen = true);
-      widget.controller.controllerProxy.isFullscreen = true;
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     } else if (call.method == 'onExitFullscreen') {
       if (!mounted) {
         return;
       }
       setState(() => _isFullscreen = false);
-      widget.controller.controllerProxy.isFullscreen = false;
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       parameters.onExitFullScreen?.call();
     }
@@ -248,7 +247,6 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
 
   Future<void> _resetFullscreenFlag() async {
     _isFullscreen = false;
-    widget.controller.controllerProxy.isFullscreen = false;
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
@@ -273,10 +271,6 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
     }
     _playerEventsSubscription?.cancel();
     _methodChannel.setMethodCallHandler(null);
-    widget.controller.controllerProxy
-      ..isFullscreen = false
-      ..setEnterFullscreenCallback(null)
-      ..setExitFullscreenCallback(null);
     final playerId = _playerId;
     if (playerId != null) {
       _bridge.disposePlayer(playerId);

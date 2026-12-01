@@ -12,56 +12,65 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Demo app settings — same role as `KinescopeDemoConfig` in the native demo apps.
-abstract class KinescopeDemoConfig {
-  /// Default API token. Override at build time with
-  /// `--dart-define=KINESCOPE_API_KEY=...` or enter a key on the home screen.
-  static const defaultApiKey = String.fromEnvironment(
-    'KINESCOPE_API_KEY',
-    defaultValue: 'bc50167b-e868-47e4-a55c-07208ef15b22',
-  );
+/// Demo app settings and sample content IDs — same as `KinescopeDemoConfig`
+/// in the kotlin-kinescope-player demo app.
+///
+/// The Kinescope API token is not stored in the code: enter it on the main
+/// screen. It is saved on the device only.
+abstract final class KinescopeDemoConfig {
+  static const _prefToken = 'kinescope_demo_api_token';
 
-  /// Shown in the home screen footer.
-  static const pluginVersion = '0.2.7';
-  static const iosSdkVersion = '1.0.5';
+  static String _apiKey = '';
 
-  static const _apiKeyPref = 'kinescope_demo_api_key';
+  /// Current token; screens listen to it and reload when it changes.
+  static final ValueNotifier<String> apiKeyNotifier = ValueNotifier('');
 
-  /// Saved on the device: a key, `''` after Clear, or `null` (nothing saved, use the build default).
-  static String? _savedKey;
+  /// Kinescope API token (offline downloads, DRM license URLs).
+  /// Empty until the user enters it on the main screen.
+  static String get apiKey => _apiKey;
 
-  /// Key typed on the device; [defaultApiKey] until something is saved; `null` after Clear.
-  static String? get apiKey {
-    final key = (_savedKey ?? defaultApiKey).trim();
-    return key.isEmpty ? null : key;
-  }
+  static bool get hasApiKey => _apiKey.isNotEmpty;
 
-  static bool get hasApiKey => apiKey != null;
-
-  /// `true` when the key was entered on the device, not taken from the build.
-  static bool get isKeyFromDevice => _savedKey?.trim().isNotEmpty ?? false;
-
-  /// Reads the key saved on the device. Call once before `runApp`.
-  static Future<void> load() async {
+  /// Reads the saved token. Called once from `main`.
+  static Future<void> loadApiKey() async {
     final prefs = await SharedPreferences.getInstance();
-    _savedKey = prefs.getString(_apiKeyPref);
+    _apiKey = prefs.getString(_prefToken)?.trim() ?? '';
+    apiKeyNotifier.value = _apiKey;
   }
 
-  /// Saves the key on this device only. `null` or blank clears it: no key at all,
-  /// the build default does not come back.
-  static Future<void> save(String? key) async {
+  /// Saves the token entered by the user (blank value clears it) and passes
+  /// it to the plugin.
+  static Future<void> saveApiKey(String value) async {
+    _apiKey = value.trim();
     final prefs = await SharedPreferences.getInstance();
-    _savedKey = key?.trim() ?? '';
-    await prefs.setString(_apiKeyPref, _savedKey!);
+    await prefs.setString(_prefToken, _apiKey);
+    // Also clears the token in the plugin when it is removed.
+    await KinescopeOfflineDownload.instance.setApiKey(_apiKey);
+    apiKeyNotifier.value = _apiKey;
   }
-}
 
-/// Stand videos, the same ids as the native demo apps.
-abstract class DemoSamples {
-  static const player = 'sEsxJQ7Hi4QLWwbmZEFfgz';
-  static const subtitles = '4CCHqgs4MkL33akyL7jJtS';
-  static const chapters = 'mMLazQrkPgThuhB7kkzQ69';
-  static const drm = 'eNWM8F6wbVTVa8fBeR66y6';
+  /// Offline downloads and the account catalog: Android and iOS.
+  static bool get offlineSupported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  /// Default VOD — Player and Custom Player screens.
+  static const defaultVideoId = 'sEsxJQ7Hi4QLWwbmZEFfgz';
+
+  /// Widevine-protected VOD — DRM screen.
+  static const drmVideoId = 'eNWM8F6wbVTVa8fBeR66y6';
+
+  /// Video with subtitles — Subtitles screen.
+  static const subtitlesVideoId = '4CCHqgs4MkL33akyL7jJtS';
+
+  /// Video with chapters — Chapters screen.
+  static const chaptersVideoId = 'mMLazQrkPgThuhB7kkzQ69';
+
+  /// Default live stream ID when the Live input is empty.
+  static const defaultLiveId = 'aLJgR9TJfe2EUBejpH5Fuo';
 }

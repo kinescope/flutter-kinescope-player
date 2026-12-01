@@ -185,6 +185,9 @@ final class KinescopeIosDownloads: NSObject, KinescopeVideoDownloadableDelegate 
                     if let poster = video.posterURL?.absoluteString {
                         item["posterUrl"] = poster
                     }
+                    if let summary = video.summary, !summary.isEmpty {
+                        item["subtitle"] = summary
+                    }
                     return item
                 })
             case .failure(let error):

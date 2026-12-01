@@ -12,14 +12,18 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
-import 'package:flutter_kinescope_sdk_example/theme/demo_theme.dart';
+import 'dart:async';
 
-/// Playlist: player on top, videos of the account below, the same screen as
-/// Playlist in the native demo apps. Needs an API key. The first video starts
-/// when the screen opens.
+import 'package:flutter/material.dart';
+import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
+import 'package:flutter_kinescope_sdk_example/kinescope_demo_config.dart';
+import 'package:flutter_kinescope_sdk_example/pages/demo_video_page.dart';
+import 'package:flutter_kinescope_sdk_example/theme/demo_theme.dart';
+import 'package:flutter_kinescope_sdk_example/widgets/demo_widgets.dart';
+
+/// Videos of the account behind the API token — same as `PlaylistActivity`
+/// in the native demo: the first video starts automatically, tap a row to play
+/// another one. Reloads as soon as the token is entered or changed.
 class PlaylistPage extends StatefulWidget {
   const PlaylistPage({Key? key}) : super(key: key);
 
@@ -28,239 +32,258 @@ class PlaylistPage extends StatefulWidget {
 }
 
 class _PlaylistPageState extends State<PlaylistPage> {
+  final _downloads = KinescopeOfflineDownload.instance;
+
   List<KinescopeCatalogVideo> _videos = const [];
-  KinescopePlayerController? _controller;
-  String? _selectedId;
+  bool _loading = false;
   String? _error;
-  bool _loading = true;
+
+  KinescopeCatalogVideo? _current;
+  KinescopePlayerController? _controller;
+  StreamSubscription<KinescopePlayerError>? _playerErrors;
+  String? _playerError;
+
+  /// Ignores results of a load started with an older token.
+  int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    KinescopeDemoConfig.apiKeyNotifier.addListener(_reload);
+    // setState is not allowed inside initState.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    KinescopeDemoConfig.apiKeyNotifier.removeListener(_reload);
+    _playerErrors?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    if (!mounted) {
+      return;
+    }
+    final generation = ++_loadGeneration;
+    if (!KinescopeDemoConfig.hasApiKey) {
+      setState(() {
+        _videos = const [];
+        _error = null;
+        _loading = false;
+        _select(null);
+      });
+      return;
+    }
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final videos = (await KinescopeOfflineDownload.instance.getVideoCatalog())
-          .where((video) => video.id.isNotEmpty)
-          .toList();
-      if (!mounted) {
+      final videos = await _downloads.getVideoCatalog();
+      if (!mounted || generation != _loadGeneration) {
         return;
       }
       setState(() {
         _videos = videos;
         _loading = false;
-        if (videos.isNotEmpty) {
-          _selectedId = videos.first.id;
-          _controller = KinescopePlayerController(
-            videos.first.id,
-            parameters: const PlayerParameters(autoplay: true),
-          );
+        // A new token means another account: start its first video.
+        final keep = videos.any((video) => video.id == _current?.id);
+        if (!keep) {
+          _select(videos.isEmpty ? null : videos.first);
         }
       });
     } on Object catch (error) {
-      if (!mounted) {
+      if (!mounted || generation != _loadGeneration) {
         return;
       }
       setState(() {
+        _videos = const [];
         _loading = false;
-        _error = '$error';
+        _error = 'Failed to load videos. Check the API token.\n$error';
+        _select(null);
       });
     }
   }
 
-  void _play(KinescopeCatalogVideo video) {
-    final controller = _controller;
-    if (controller == null || video.id == _selectedId) {
+  /// Call inside `setState`.
+  void _select(KinescopeCatalogVideo? video) {
+    _playerErrors?.cancel();
+    _playerErrors = null;
+    _playerError = null;
+    _current = video;
+    if (video == null) {
+      _controller = null;
       return;
     }
-    controller.load(video.id);
-    setState(() => _selectedId = video.id);
+    final controller = KinescopePlayerController(
+      video.id,
+      parameters: const PlayerParameters(autoplay: true),
+    );
+    _playerErrors = controller.errors.listen((error) {
+      if (mounted) {
+        setState(() => _playerError = describePlayerError(error));
+      }
+    });
+    _controller = controller;
   }
 
-  Future<void> _copyLink(KinescopeCatalogVideo video) async {
-    await Clipboard.setData(
-      ClipboardData(text: 'https://kinescope.io/${video.id}'),
-    );
-    if (!mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Link copied'),
-          duration: Duration(milliseconds: 1500),
-        ),
-      );
+  Future<void> _editApiKey() async {
+    // The list reloads through apiKeyNotifier.
+    await showApiKeyDialog(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
-    final index = _videos.indexWhere((video) => video.id == _selectedId);
+    final current = _current;
     return Scaffold(
-      backgroundColor: DemoTheme.demoWhite,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            AspectRatio(
+      appBar: AppBar(
+        title: const Text('Playlist'),
+        actions: [
+          IconButton(
+            tooltip: 'API token',
+            icon: const Icon(Icons.key_outlined),
+            onPressed: _editApiKey,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (controller != null && current != null)
+            // A new key recreates the native player for another video.
+            KinescopePlayer(key: ValueKey(current.id), controller: controller)
+          else
+            const AspectRatio(
               aspectRatio: 16 / 9,
-              child: controller == null
-                  ? const ColoredBox(color: DemoTheme.demoBlack)
-                  : KinescopePlayer(controller: controller),
+              child: ColoredBox(color: DemoTheme.demoBlack),
             ),
-            const Divider(height: 1, color: Color(0x14111111)),
+          if (_playerError != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 16, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left),
-                    color: DemoTheme.playlistTextPrimary,
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Playlist',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: DemoTheme.playlistTextPrimary,
-                        ),
-                      ),
-                      if (index >= 0) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          '${index + 1} of ${_videos.length} videos',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: DemoTheme.emptyText,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                _playerError!,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.error,
+                  fontSize: 13,
+                ),
               ),
             ),
-            Expanded(child: _buildList()),
-          ],
-        ),
+          Expanded(child: _buildList()),
+        ],
       ),
     );
   }
 
   Widget _buildList() {
-    if (_loading) {
+    if (!KinescopeDemoConfig.hasApiKey) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _Notice(
+            text: 'Enter the API token to see the videos of your account.',
+            action: 'Enter API token',
+            onPressed: _editApiKey,
+          ),
+        ],
+      );
+    }
+    if (_loading && _videos.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    final error = _error;
-    if (error != null) {
-      return _Message('Could not load the videos of your account.\n$error');
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _Notice(text: _error!, action: 'Retry', onPressed: _reload),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: _editApiKey,
+            child: const Text('Change API token'),
+          ),
+        ],
+      );
     }
-    if (_videos.isEmpty) {
-      return const _Message('No videos in this account yet.');
-    }
-    return ListView.builder(
-      itemCount: _videos.length,
-      itemExtent: 80,
-      itemBuilder: (context, i) {
-        final video = _videos[i];
-        return _PlaylistRow(
-          video: video,
-          index: i + 1,
-          selected: video.id == _selectedId,
-          onTap: () => _play(video),
-          onCopy: () => _copyLink(video),
-        );
-      },
+    return RefreshIndicator(
+      onRefresh: _reload,
+      child: _videos.isEmpty
+          ? ListView(
+              padding: const EdgeInsets.all(24),
+              children: const [
+                Text(
+                  'No videos in this account.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: DemoTheme.textSecondary),
+                ),
+              ],
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemCount: _videos.length,
+              itemBuilder: (context, index) {
+                final video = _videos[index];
+                return _PlaylistRow(
+                  video: video,
+                  active: video.id == _current?.id,
+                  onTap: () => setState(() => _select(video)),
+                );
+              },
+            ),
     );
   }
 }
 
 class _PlaylistRow extends StatelessWidget {
   final KinescopeCatalogVideo video;
-  final int index;
-  final bool selected;
+  final bool active;
   final VoidCallback onTap;
-  final VoidCallback onCopy;
 
   const _PlaylistRow({
     required this.video,
-    required this.index,
-    required this.selected,
+    required this.active,
     required this.onTap,
-    required this.onCopy,
   });
 
   @override
   Widget build(BuildContext context) {
-    final poster = video.posterUrl;
     final duration = video.durationLabel;
+    final subtitle = video.subtitle;
     return Material(
-      color: selected ? const Color(0x0A111111) : DemoTheme.demoWhite,
+      color: active ? DemoTheme.cardPressed : Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 16, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              SizedBox(
-                width: 24,
-                child: Center(
-                  child: selected
-                      ? const Icon(
-                          Icons.equalizer_rounded,
-                          size: 18,
-                          color: DemoTheme.playlistTextPrimary,
-                        )
-                      : Text(
-                          '$index',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: DemoTheme.emptyText,
-                          ),
-                        ),
-                ),
-              ),
-              const SizedBox(width: 12),
               ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(6),
                 child: SizedBox(
-                  width: 100,
-                  height: 56,
+                  width: 112,
+                  height: 63,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      const ColoredBox(color: Color(0xFFE8E8E8)),
-                      if (poster != null)
-                        Image.network(
-                          poster,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const SizedBox(),
-                        ),
+                      _Thumbnail(url: video.posterUrl),
                       if (duration.isNotEmpty)
                         Positioned(
                           right: 4,
                           bottom: 4,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: const Color(0xA3111111),
-                              borderRadius: BorderRadius.circular(2),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 1,
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 3),
-                              child: Text(
-                                duration,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.white,
-                                ),
+                            decoration: BoxDecoration(
+                              color: DemoTheme.textSecondary,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              duration,
+                              style: const TextStyle(
+                                color: DemoTheme.demoWhite,
+                                fontSize: 11,
                               ),
                             ),
                           ),
@@ -271,21 +294,31 @@ class _PlaylistRow extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  video.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: DemoTheme.playlistTextPrimary,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      video.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: DemoTheme.textPrimary,
+                        fontSize: 15,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                    if (subtitle != null && subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: DemoTheme.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.link, size: 22),
-                color: DemoTheme.emptyText,
-                tooltip: 'Copy link',
-                onPressed: onCopy,
               ),
             ],
           ),
@@ -295,21 +328,55 @@ class _PlaylistRow extends StatelessWidget {
   }
 }
 
-class _Message extends StatelessWidget {
-  final String text;
+class _Thumbnail extends StatelessWidget {
+  final String? url;
 
-  const _Message(this.text);
+  const _Thumbnail({required this.url});
+
+  static const _placeholder = ColoredBox(color: Color(0xFFE8E8E8));
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: DemoTheme.emptyText),
-        ),
+    final src = url;
+    if (src == null || src.isEmpty) {
+      return _placeholder;
+    }
+    return Image.network(
+      src,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => _placeholder,
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  final String text;
+  final String action;
+  final VoidCallback onPressed;
+
+  const _Notice({
+    required this.text,
+    required this.action,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DemoMenuCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            text,
+            style: const TextStyle(color: DemoTheme.textSecondary, fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton(
+            style: DemoTheme.compactAccentButtonStyle(),
+            onPressed: onPressed,
+            child: Text(action),
+          ),
+        ],
       ),
     );
   }

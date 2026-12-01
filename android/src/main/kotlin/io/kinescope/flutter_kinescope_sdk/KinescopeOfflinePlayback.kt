@@ -15,18 +15,22 @@ import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.offline.Download
 import io.kinescope.sdk.download.DownloadVideoOffline
+import io.kinescope.sdk.download.DrmConfigurator
 import io.kinescope.sdk.models.players.syncLegacyChromeFlags
 import io.kinescope.sdk.player.KinescopePlayerOptions
 import io.kinescope.sdk.player.KinescopeVideoPlayer
-import io.kinescope.sdk.shorts.drm.DrmConfigurator
 import io.kinescope.sdk.view.KinescopePlayerView
 
 @OptIn(UnstableApi::class)
 object KinescopePlayerOptionsFactory {
-    fun fromMap(args: Map<*, *>?): KinescopePlayerOptions {
-        val showSubtitles = args?.get("showSubtitles") as? Boolean
+    /** `texttrack`: turn subtitles on when the video loads (independent of the CC button). */
+    fun subtitlesOnLoad(args: Map<*, *>?): Boolean =
+        args?.get("showSubtitles") as? Boolean
             ?: args?.get("texttrack") as? Boolean
             ?: false
+
+    fun fromMap(args: Map<*, *>?): KinescopePlayerOptions {
+        val showSubtitles = subtitlesOnLoad(args)
 
         return KinescopePlayerOptions().apply {
             autoplay = args?.get("autoplay") as? Boolean ?: false
@@ -35,6 +39,9 @@ object KinescopePlayerOptionsFactory {
             controls = args?.get("controls") as? Boolean ?: true
             playsinline = args?.get("playsinline") as? Boolean ?: true
             pictureInPicture = args?.get("pictureInPicture") as? Boolean ?: true
+            // 0.1.22: `background` forces autoplay + muted + loop + controls = false.
+            // Must run before the chrome flags below, which read `controls`.
+            (args?.get("background") as? Boolean)?.let { background = it }
             showSubtitlesButton = showSubtitles
             // 0.1.5 chrome defaults (play/pause morph, seek, quality, scale, …)
             showPlayPauseButton = controls
@@ -48,6 +55,8 @@ object KinescopePlayerOptionsFactory {
             showAudioTracksInSettings = true
             videoScale = true
             showDefaultPoster = args?.get("showDefaultPoster") as? Boolean ?: true
+            // Live awaiting cover: off unless asked for (it flashed before the first frame).
+            showLiveAwaitingCover = args?.get("showLiveAwaitingCover") as? Boolean ?: false
             val token = (args?.get("drmAuthToken") as? String)?.trim()
             if (!token.isNullOrEmpty()) {
                 drmAuthToken = token
@@ -56,7 +65,33 @@ object KinescopePlayerOptionsFactory {
             if (!refererValue.isNullOrEmpty()) {
                 referer = refererValue
             }
+            // Web embed parameters supported natively since kotlin-kinescope-player 0.1.21 / 0.1.22.
+            (args?.get("externalId") as? String)?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                externalId = it
+            }
+            (args?.get("startTime") as? Number)?.toDouble()?.takeIf { it > 0 }?.let {
+                startTime = it
+            }
+            (args?.get("dnt") as? Boolean)?.let { dnt = it }
+            (args?.get("autopause") as? Boolean)?.let { autopause = it }
+            (args?.get("header") as? Boolean)?.let { header = it }
+            (args?.get("transparent") as? Boolean)?.let { transparent = it }
+            (args?.get("autofocus") as? Boolean)?.let { autofocus = it }
+            (args?.get("disableFiles") as? Boolean)?.let { showAttachments = !it }
+            (args?.get("baseUrl") as? String)?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                baseUrl = it
+            }
+            (args?.get("userAgent") as? String)?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                userAgent = it
+            }
+            // `speedbtn` → playback speed in Settings (read by syncLegacyChromeFlags).
+            (args?.get("speedbtn") as? Boolean)?.let { playbackRate = it }
+            (args?.get("accentColor") as? String)?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                accentColor = it
+            }
             syncLegacyChromeFlags()
+            // Re-applied before each draw by KinescopeChromeSupport (refreshPlayerChrome resets them).
+            KinescopeChromeOverrides.fromArgs(args)?.applyTo(this)
         }
     }
 }

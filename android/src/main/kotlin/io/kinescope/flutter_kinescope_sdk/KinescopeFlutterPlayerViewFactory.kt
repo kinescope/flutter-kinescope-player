@@ -4,18 +4,23 @@ import androidx.media3.common.util.UnstableApi
 import io.kinescope.sdk.view.KinescopePlayerView
 
 /**
- * - Inline [PlatformView]: TextureView (required for hybrid composition).
+ * - Inline [PlatformView]: TextureView (smooth with hybrid composition), or SurfaceView
+ *   when [secureSurface] — Widevine with the secure decoder (protected HLS / live, native
+ *   0.1.23+) draws only into a SurfaceView; a TextureView stays black while audio plays.
  * - Fullscreen Activity overlay: SurfaceView (matches kotlin-kinescope-player stand).
  * - PiP Activity overlay: TextureView — SurfaceView intermittently draws black under Flutter
  *   / PiP composition while audio keeps playing.
  */
 @OptIn(UnstableApi::class)
 internal object KinescopeFlutterPlayerViewFactory {
-    fun createInline(context: android.content.Context): KinescopePlayerView {
+    fun createInline(
+        context: android.content.Context,
+        secureSurface: Boolean = false,
+    ): KinescopePlayerView {
         return KinescopePlayerView(
             context,
             null,
-            useTextureSurface = true,
+            useTextureSurface = !secureSurface,
         )
     }
 
@@ -27,11 +32,14 @@ internal object KinescopeFlutterPlayerViewFactory {
         )
     }
 
-    fun createPipOverlay(context: android.content.Context): KinescopePlayerView {
+    fun createPipOverlay(
+        context: android.content.Context,
+        secureSurface: Boolean = false,
+    ): KinescopePlayerView {
         return KinescopePlayerView(
             context,
             null,
-            useTextureSurface = true,
+            useTextureSurface = !secureSurface,
         )
     }
 

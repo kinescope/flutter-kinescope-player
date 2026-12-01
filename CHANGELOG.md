@@ -3,7 +3,39 @@
 
 ## 0.2.7
 
-iOS player on **ios-kinescope-player 1.0.5** (`KinescopeSDK`). Android is unchanged in this section.
+Android player updated to **kotlin-kinescope-player 0.1.23**, iOS player to **ios-kinescope-player 1.0.5** (`KinescopeSDK`). 0.2.6 shipped 0.1.5 and 1.0.3.
+
+### Android — dependency
+
+- Native dependency `io.kinescope:kotlin-kinescope-player:0.1.23`. Since native 0.1.22 Shorts is now a separate artifact (`kotlin-kinescope-shorts`); the plugin does not use the Shorts feed, so it is **not** added — smaller APK
+- Offline download / DRM classes moved to `io.kinescope.sdk.download` inside the native SDK. Storage did not change — downloads and offline licenses made with 0.2.6 keep working
+
+### Android — new
+
+- Protected live broadcasts (Widevine over HLS) play — native 0.1.23. Needs Android 7.1 (API 25)+. The inline player switches to a `SurfaceView` for them (the secure decoder draws nothing into a `TextureView`: sound without picture until fullscreen); PiP does the same
+- `KinescopePlayerController.errors` — stream of `KinescopePlayerError`: `LOAD_FAILED`, `DRM_NOT_SUPPORTED` (protected HLS below Android 7.1). Load errors used to be lost
+- `PlayerParameters.showLiveAwaitingCover` — live awaiting cover before a scheduled broadcast. Off by default
+- `KinescopeSdkInfo.pluginVersion`, `KinescopeSdkInfo.nativeSdkVersion()`
+- `KinescopeOfflineDownload.setApiKey()` — replace or clear the API token at runtime
+- `KinescopeCatalogVideo.subtitle`, `KinescopeCatalogVideo.posterUrl`
+- Fullscreen from code: `KinescopePlayerController.enterFullscreen()`, `exitFullscreen()`, `isFullscreen`. Works with `controls: false`; fires `onEnterFullScreen` / `onExitFullScreen`
+- `PlayerParameters.fullscreenOnRotate` — enter / exit fullscreen when the device rotates (landscape videos only, respects the auto-rotate lock). Off by default
+- UI customization: `accentColor`; per-element flags `showPlayPauseButton`, `showSeekBar`, `showTime`, `showOptionsButton`, `showFullscreenButton`, `showChaptersButton`, `showSubtitlesButton`
+- Watermark: `WatermarkParameters` (`random` / `stripes`) is drawn over the picture in inline, fullscreen, PiP and offline players. A watermark set in the Kinescope dashboard is drawn by the native player — no code needed
+
+### Android — fixes
+
+- Control bar laid out for the old width after rotation or leaving fullscreen (fullscreen button not at the edge, short timeline): the chrome is laid out again after Flutter resizes the view
+- Screen no longer dims during playback (`keepScreenOn` while playing, live included)
+- Live on air with autoplay: no poster flash before the first frame (the default stand-in, then the poster with the live badge). Scheduled broadcasts keep the poster
+- Black picture with a Play button while the video plays, and a flickering play/pause icon on pause: a view attached to an already playing player never learned that playback had started. `autoplay` now starts once the view is attached, and a recreated view takes over the state of the previous one (`switchTargetView`)
+- The native view is created after the first load, so protected live gets its `SurfaceView` right away instead of a `TextureView` view that drew the poster and live badge before being recreated
+- Per-element chrome flags are kept after `refreshPlayerChrome()` (the native legacy sync reset them from `controls`)
+
+### Android — web embed parameters now applied natively
+
+- `t`, `preload`, `background`, `header`, `transparent`, `autofocus`, `autopause`, `speedbtn`, `disableFiles`, `dnt`, `externalId`, `baseUrl`, `userAgent`. Before, they worked only on Web
+- `preload: false` loads only metadata (duration, poster) until the first play
 
 ### iOS
 
@@ -24,18 +56,19 @@ iOS player on **ios-kinescope-player 1.0.5** (`KinescopeSDK`). Android is unchan
 - Web embed parameters now applied natively: `t`, `dnt`, `externalId`, `autopause`, `background`, `autofocus`, `header`, `transparent`, `baseUrl`, `userAgent`, `preload`, `disableFiles`
 - `texttrack`: `true` turns on the first subtitle track, `false` turns subtitles off
 - `showDefaultPoster`, `defaultPosterAsset`, `liveAwaitingCoverAsset`: built-in poster on or off, your own poster and live cover from Flutter assets
-- `showPlayPauseButton`, `showTimeline`, `showTimeIndicator`, `showOptionsButton`, `showFullscreenButton`, `showChaptersButton`, `showSubtitlesButton`: hide single elements
-- `accentColor`: seek bar and play button color
-- `fullscreenOnRotate`: fullscreen on landscape rotation, apart from the fullscreen button
+- `showPlayPauseButton`, `showSeekBar`, `showTime`, `showOptionsButton`, `showFullscreenButton`, `showChaptersButton`, `showSubtitlesButton`: hide single elements (same flags as Android)
+- `accentColor`: seek bar and play button color (same parameter as Android)
+- `fullscreenOnRotate`: fullscreen on landscape rotation, apart from the fullscreen button; `false` turns rotation off (unset follows the button)
 - `allowsBackgroundPlayback`, `nowPlaying`: sound in the background, Lock Screen and Control Center controls (needs `audio` in `UIBackgroundModes`)
 - `keepScreenOn`: the screen stays on while the player is on screen, also paused, buffering or before a live broadcast starts
 
 **New API**
 
-- `KinescopePlayerController.enterFullscreen()`, `exitFullscreen()`, `isFullscreen` (iOS; no-op on Android and Web)
+- `KinescopePlayerController.enterFullscreen()`, `exitFullscreen()`, `isFullscreen` on iOS too (same API as Android)
 - `KinescopeWarmup.start()`: one-time native start-up work before the first player, so the first open after install has no hitch
-- `KinescopeOfflineDownload.clearApiKey()`: drops the API key
-- `KinescopeCatalogVideo.posterUrl`
+- `KinescopeOfflineDownload.setApiKey()` on iOS: a blank value drops the API key
+- `KinescopeSdkInfo.nativeSdkVersion()` returns the KinescopeSDK version on iOS
+- `KinescopeCatalogVideo.posterUrl` and `subtitle` on iOS
 
 **Fixes**
 
@@ -46,10 +79,19 @@ iOS player on **ios-kinescope-player 1.0.5** (`KinescopeSDK`). Android is unchan
 
 - Swift Package Manager is recommended. With CocoaPods add to `ios/Podfile`: `pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.5'` (KinescopeSDK is not on CocoaPods Trunk)
 
-**Example app**
+### Example app
 
-- Stand home screen like the native demo apps: API token card (entered on the device), Playlist, Player, Live, Subtitles, Chapters, Player options, DRM, Saved videos
-- Kinescope app icon on iOS
+- Same UI as the native demo app (0.1.23): header, API token card, sections (Playback, Player features, Protected content), SDK versions
+- The API token is entered in the app and stored on the device (`shared_preferences`) — no longer in the code
+- New screens: Playlist (videos of the token's account, reloads as soon as the token is entered or changed), Live, Subtitles, Chapters, Custom Player, DRM
+- Saved videos opens without a token: download by link always works, the account catalog appears once a token is set
+- Removed the hard-coded API token from the example
+- Example requires Dart 3.9 / Flutter 3.35, same as the plugin
+- iOS: Playlist and Saved videos work on iOS too; `KinescopeWarmup.start()` on the home screen; Live keeps the screen on (`keepScreenOn`); DRM is FairPlay (physical device); Kinescope app icon
+
+### Docs
+
+- `doc/android-native.md` rewritten for the native Android player; `doc/api.md` updated
 
 ## 0.2.6
 

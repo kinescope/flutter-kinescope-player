@@ -18,6 +18,7 @@ typedef SeekToCallback = void Function(Duration offset);
 typedef SetVolumeCallback = void Function(double volume);
 typedef GetCurrentTimeCallback = Future<Duration> Function();
 typedef GetDurationCallback = Future<Duration> Function();
+typedef GetFullscreenCallback = bool Function();
 
 class ControllerProxy {
   LoadVideoCallback? _loadVideoCallback;
@@ -32,27 +33,23 @@ class ControllerProxy {
   GetDurationCallback? _getDurationCallback;
   MethodCallback? _enterFullscreenCallback;
   MethodCallback? _exitFullscreenCallback;
-
-  /// Set by the platform widget on native fullscreen enter / exit.
-  bool isFullscreen = false;
+  GetFullscreenCallback? _isFullscreenCallback;
 
   void enterFullscreen() {
-    _enterFullscreenCallback?.call();
+    final callback = _enterFullscreenCallback;
+    if (callback != null) {
+      callback();
+    }
   }
 
   void exitFullscreen() {
-    _exitFullscreenCallback?.call();
+    final callback = _exitFullscreenCallback;
+    if (callback != null) {
+      callback();
+    }
   }
 
-  // ignore: use_setters_to_change_properties
-  void setEnterFullscreenCallback(MethodCallback? callback) {
-    _enterFullscreenCallback = callback;
-  }
-
-  // ignore: use_setters_to_change_properties
-  void setExitFullscreenCallback(MethodCallback? callback) {
-    _exitFullscreenCallback = callback;
-  }
+  bool get isFullscreen => _isFullscreenCallback?.call() ?? false;
 
   void loadVideo(String videoId) {
     final callback = _loadVideoCallback;
@@ -184,5 +181,23 @@ class ControllerProxy {
     GetDurationCallback getDurationCallback,
   ) async {
     _getDurationCallback = getDurationCallback;
+  }
+
+  Future<void> setEnterFullscreenCallback(
+    MethodCallback enterFullscreenCallback,
+  ) async {
+    _enterFullscreenCallback = enterFullscreenCallback;
+  }
+
+  Future<void> setExitFullscreenCallback(
+    MethodCallback exitFullscreenCallback,
+  ) async {
+    _exitFullscreenCallback = exitFullscreenCallback;
+  }
+
+  Future<void> setIsFullscreenCallback(
+    GetFullscreenCallback isFullscreenCallback,
+  ) async {
+    _isFullscreenCallback = isFullscreenCallback;
   }
 }

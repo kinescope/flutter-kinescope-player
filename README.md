@@ -9,8 +9,8 @@ Under the hood there are **three implementations**:
 
 | Part | Platforms | Engine |
 | ---- | --------- | ------ |
-| **Native** | Android | [`kotlin-kinescope-player` 0.1.5](https://github.com/kinescope/kotlin-kinescope-player) · ExoPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
-| **Native** | iOS | [`ios-kinescope-player` 1.0.5](https://github.com/kinescope/ios-kinescope-player) · AVPlayer · native UI (fullscreen, PiP, settings, offline) |
+| **Native** | Android | [`kotlin-kinescope-player` 0.1.23](https://github.com/kinescope/kotlin-kinescope-player) · ExoPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
+| **Native** | iOS | [`ios-kinescope-player` 1.0.5](https://github.com/kinescope/ios-kinescope-player) · AVPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
 | **Embed** | Web | Kinescope iframe / JS API |
 
 ## Documentation
@@ -73,15 +73,15 @@ cd example
 flutter run
 ```
 
-The home screen is the same stand layout as the native demo apps: an **API token** card on top, demo screens in sections (Playback, Player features, Protected content), versions at the bottom.
+The home screen is the stand layout of the native demo apps: an **API token** card on top, demo screens in sections, versions of the plugin and the native player at the bottom.
 
 | Section | Screens |
 | --- | --- |
-| Playback | Playlist (API: videos of your account, the first one starts on open), Player (controller buttons, status and time updates), Live (stream by id, including DRM) |
-| Player features | Subtitles, Chapters, Player options (controls, hidden elements, accent color, fullscreen from code) |
-| Protected content | DRM (FairPlay on iOS needs a physical device), Saved videos (API) |
+| Playback | Playlist (API), Player (playback from Flutter: play, seek, volume, fullscreen), Live (stream by id, including DRM) |
+| Player features | Subtitles, Chapters, Custom Player (`PlayerParameters`: colors, controls, watermark, preload) |
+| Protected content | DRM (Widevine on Android, FairPlay on an iOS device), Saved videos (offline downloads, including DRM) |
 
-The API key is entered on the device (**ENTER** / **CHANGE** on the token card) and kept there; **Clear** removes it (on iOS the plugin drops it too). Until a key is saved, the build default from `--dart-define=KINESCOPE_API_KEY=...` is used.
+The API key is entered on the device (token card) and kept there; a blank value clears it, also in the plugin.
 
 ## License
 

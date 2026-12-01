@@ -12,12 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
+import 'package:flutter_kinescope_sdk_example/kinescope_demo_config.dart';
+import 'package:flutter_kinescope_sdk_example/pages/demo_video_page.dart';
 import 'package:flutter_kinescope_sdk_example/theme/demo_theme.dart';
 
-/// Live stream by id, the same screen as Live in the native demo apps.
-/// Shows a stub until an id is entered. Protected live (DRM) needs a physical device.
+/// Live stream by ID — same as `LiveActivity` in the native demo.
+/// An empty ID plays [KinescopeDemoConfig.defaultLiveId]. The native player
+/// shows the live badge, the start-time informer and the awaiting cover.
 class LivePage extends StatefulWidget {
   const LivePage({Key? key}) : super(key: key);
 
@@ -26,110 +31,94 @@ class LivePage extends StatefulWidget {
 }
 
 class _LivePageState extends State<LivePage> {
-  final _idController = TextEditingController();
-  KinescopePlayerController? _controller;
+  final _input = TextEditingController();
+  late KinescopePlayerController _controller;
+  StreamSubscription<KinescopePlayerError>? _errors;
+  String? _error;
+  int _generation = 0;
 
   @override
-  void dispose() {
-    _idController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _controller = _createController(KinescopeDemoConfig.defaultLiveId);
   }
 
-  void _play() {
-    final id = _idController.text.trim();
-    if (id.isEmpty) {
-      return;
-    }
+  KinescopePlayerController _createController(String liveId) {
+    final controller = KinescopePlayerController(
+      liveId,
+      // keepScreenOn (iOS): the screen stays on, also before the broadcast starts.
+      parameters: const PlayerParameters(autoplay: true, keepScreenOn: true),
+    );
+    _errors?.cancel();
+    _errors = controller.errors.listen((error) {
+      if (mounted) {
+        setState(() => _error = describePlayerError(error));
+      }
+    });
+    return controller;
+  }
+
+  void _watch() {
+    final id = _input.text.trim();
     FocusScope.of(context).unfocus();
     setState(() {
-      // A new player per id: the previous one is disposed with its widget.
-      _controller = KinescopePlayerController(
-        id,
-        parameters: const PlayerParameters(
-          autoplay: true,
-          nowPlaying: true,
-          keepScreenOn: true,
-        ),
+      _error = null;
+      _generation++;
+      _controller = _createController(
+        id.isEmpty ? KinescopeDemoConfig.defaultLiveId : id,
       );
     });
   }
 
   @override
+  void dispose() {
+    _errors?.cancel();
+    _input.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final controller = _controller;
     return Scaffold(
       appBar: AppBar(title: const Text('Live')),
       body: ListView(
         children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: controller == null
-                ? const _LiveStub()
-                : KinescopePlayer(
-                    key: ValueKey(controller.videoId),
-                    controller: controller,
-                  ),
+          // A new key recreates the native player for a new live ID.
+          KinescopePlayer(
+            key: ValueKey(_generation),
+            controller: _controller,
           ),
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _idController,
-                    autocorrect: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Live video ID or link',
-                    ),
-                    onSubmitted: (_) => _play(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: DemoTheme.kinescopePrimary,
-                  ),
-                  onPressed: _play,
-                  child: const Text('PLAY'),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: TextField(
+              controller: _input,
+              decoration: const InputDecoration(
+                labelText: 'Live ID',
+                hintText: KinescopeDemoConfig.defaultLiveId,
+              ),
+              onSubmitted: (_) => _watch(),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              'Live indicator, quality choice and Audio are in the native '
-              'player chrome. A DRM-protected stream plays on a physical '
-              'device only. The Lock Screen shows the stream as live. '
-              'The screen stays on, also before the broadcast starts.',
-              style: TextStyle(fontSize: 13, color: DemoTheme.secondaryText),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: ElevatedButton(
+              style: DemoTheme.accentButtonStyle(),
+              onPressed: _watch,
+              child: const Text('Watch live'),
             ),
           ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                _error!,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.error,
+                  fontSize: 13,
+                ),
+              ),
+            ),
         ],
-      ),
-    );
-  }
-}
-
-class _LiveStub extends StatelessWidget {
-  const _LiveStub();
-
-  @override
-  Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: DemoTheme.demoBlack,
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.sensors, color: Colors.white54, size: 40),
-            SizedBox(height: 8),
-            Text(
-              'Enter a live video ID',
-              style: TextStyle(color: Colors.white70),
-            ),
-          ],
-        ),
       ),
     );
   }

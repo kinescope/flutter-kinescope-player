@@ -50,8 +50,8 @@ Map<String, dynamic> kinescopeIosPlayerOptionsMap(PlayerParameters parameters) {
   putBool('fullscreenOnRotate', parameters.fullscreenOnRotate);
   putBool('nowPlaying', parameters.nowPlaying);
   putBool('showPlayPauseButton', parameters.showPlayPauseButton);
-  putBool('showTimeline', parameters.showTimeline);
-  putBool('showTimeIndicator', parameters.showTimeIndicator);
+  putBool('showTimeline', parameters.showSeekBar);
+  putBool('showTimeIndicator', parameters.showTime);
   putBool('showOptionsButton', parameters.showOptionsButton);
   putBool('showFullscreenButton', parameters.showFullscreenButton);
   putBool('showChaptersButton', parameters.showChaptersButton);

@@ -111,6 +111,8 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
                 registry.session(playerId)?.hideView()
             }
             result(nil)
+        case "getNativeSdkVersion":
+            result(Kinescope.sdkVersion)
         case "warmUp":
             KinescopeIosWarmup.start()
             result(nil)

@@ -26,6 +26,10 @@ class PlayerParameters {
   final bool? muted;
   final bool? loop;
   final bool? playsinline;
+  /// `false`: load only metadata (duration, poster) until the first play.
+  ///
+  /// Android: video and audio are not downloaded before play; ignored with `autoplay`.
+  /// iOS: `true` buffers ahead (`auto`), `false` keeps a short buffer (`none`).
   final bool? preload;
   final bool? texttrack;
   final bool? dnt;
@@ -66,39 +70,55 @@ class PlayerParameters {
   /// This does not open embedding on other sites.
   final String? referer;
 
+  /// Enter fullscreen when the device is turned to landscape (landscape videos only)
+  /// and exit when it is turned back to portrait. Respects the system auto-rotate lock.
+  ///
+  /// Android (kotlin-kinescope-player 0.1.21+): default is `false`.
+  /// iOS: `true` opens fullscreen on landscape whether or not the fullscreen
+  /// button is shown, `false` turns rotation off; unset follows the button.
+  final bool? fullscreenOnRotate;
+
+  /// Live: built-in cover until a scheduled broadcast starts.
+  ///
+  /// Android native only. Default is `false`.
+  final bool? showLiveAwaitingCover;
+
+  /// Accent colour of the native player: played part of the timeline and scrubber.
+  ///
+  /// Android and iOS (on iOS also the play button background).
+  /// Default is the Kinescope brand colour.
+  final Color? accentColor;
+
+  /// Per-element visibility of the native player chrome (Android and iOS).
+  ///
+  /// `null` keeps the default derived from [controls]. `controls: false` still hides
+  /// the whole chrome, these flags only hide single elements when controls are on.
+  final bool? showPlayPauseButton;
+  final bool? showSeekBar;
+
+  /// Current time / duration. In the narrow inline layout the native player always
+  /// shows time while controls are on; the flag applies to the wide and fullscreen layouts.
+  final bool? showTime;
+  final bool? showOptionsButton;
+
+  /// Hides the fullscreen button. `KinescopePlayerController.enterFullscreen()` still works.
+  final bool? showFullscreenButton;
+  final bool? showChaptersButton;
+
+  /// CC button. By default it is shown only when [texttrack] is `true`.
+  final bool? showSubtitlesButton;
+
   /// Keep the sound playing when the app goes to the background.
   ///
   /// iOS only (KinescopeSDK 1.0.4+). The plugin switches the audio session to
   /// the `playback` category; the app needs `audio` in `UIBackgroundModes`.
   final bool? allowsBackgroundPlayback;
 
-  /// Open fullscreen when the phone turns to landscape, whether or not the
-  /// fullscreen button is shown. `false` turns rotation off.
-  ///
-  /// iOS only (KinescopeSDK 1.0.4+). Unset: rotation follows the fullscreen button.
-  final bool? fullscreenOnRotate;
-
   /// Show the video on the Lock Screen and in Control Center, with play, pause,
   /// ±10 s and scrubbing. Turn it on for one player at a time.
   ///
   /// iOS only. Needs `audio` in `UIBackgroundModes`, like [allowsBackgroundPlayback].
   final bool? nowPlaying;
-
-  /// Show the play/pause button. Default is `true`. Ignored when [controls] is `false`.
-  ///
-  /// iOS only (KinescopeSDK 1.0.4+).
-  final bool? showPlayPauseButton;
-
-  /// Show the seek bar. Default is `true`. Ignored when [controls] is `false`.
-  ///
-  /// iOS only (KinescopeSDK 1.0.4+).
-  final bool? showTimeline;
-
-  /// Show the current time and duration. Default is `true`.
-  /// Ignored when [controls] is `false`.
-  ///
-  /// iOS only (KinescopeSDK 1.0.4+).
-  final bool? showTimeIndicator;
 
   /// Flutter asset (for example `assets/poster.png`) shown in place of the
   /// built-in poster when the video has none or it fails to load.
@@ -113,40 +133,12 @@ class PlayerParameters {
   /// iOS only (KinescopeSDK 1.0.4+). Declare the asset in the app `pubspec.yaml`.
   final String? liveAwaitingCoverAsset;
 
-  /// Show the settings / options buttons. Default is `true`.
-  /// Ignored when [controls] is `false`.
-  ///
-  /// iOS only (KinescopeSDK 1.0.4+).
-  final bool? showOptionsButton;
-
-  /// Show the fullscreen button. Default is `true`. Fullscreen still opens
-  /// from `KinescopePlayerController.enterFullscreen()` and by rotation.
-  ///
-  /// iOS only (KinescopeSDK 1.0.4+).
-  final bool? showFullscreenButton;
-
-  /// Show the chapters button when the video has chapters. Default is `true`.
-  ///
-  /// iOS only (KinescopeSDK 1.0.4+).
-  final bool? showChaptersButton;
-
-  /// Show the subtitles button when the video has subtitles. Default is `true`.
-  ///
-  /// iOS only (KinescopeSDK 1.0.4+).
-  final bool? showSubtitlesButton;
-
   /// Keep the screen on while the player is on screen: playing, paused,
   /// buffering, or showing the cover before a live broadcast starts.
   /// The previous screen-lock setting comes back when the player is closed.
   ///
   /// iOS only. Without it iOS keeps the screen on only while video is playing.
   final bool? keepScreenOn;
-
-  /// Seek bar and play button color.
-  ///
-  /// iOS only (KinescopeSDK `setActiveColor` on the timeline and the
-  /// play button background).
-  final Color? accentColor;
 
   const PlayerParameters({
     this.autofocus,
@@ -170,19 +162,20 @@ class PlayerParameters {
     this.drmAuthToken,
     this.showDefaultPoster,
     this.referer,
-    this.allowsBackgroundPlayback,
     this.fullscreenOnRotate,
-    this.nowPlaying,
+    this.showLiveAwaitingCover,
+    this.accentColor,
     this.showPlayPauseButton,
-    this.showTimeline,
-    this.showTimeIndicator,
-    this.defaultPosterAsset,
-    this.liveAwaitingCoverAsset,
+    this.showSeekBar,
+    this.showTime,
     this.showOptionsButton,
     this.showFullscreenButton,
     this.showChaptersButton,
     this.showSubtitlesButton,
-    this.accentColor,
+    this.allowsBackgroundPlayback,
+    this.nowPlaying,
+    this.defaultPosterAsset,
+    this.liveAwaitingCoverAsset,
     this.keepScreenOn,
     this.disableFiles,
     this.watermark = const WatermarkParameters(),
@@ -193,8 +186,16 @@ class PlayerParameters {
   });
 }
 
+/// Watermark over the video.
+///
+/// Android: drawn by the plugin over the picture (inline, fullscreen, PiP), in addition
+/// to a watermark configured in the Kinescope dashboard.
+/// iOS: not used; KinescopeSDK draws the watermark configured in the dashboard.
 class WatermarkParameters {
+  /// `random` (default) — the text jumps around the frame; `stripes` — diagonal rows.
   final String? mode;
+
+  /// Watermark text. Empty or `null` — no watermark.
   final String? text;
   const WatermarkParameters({this.mode, this.text});
 }

@@ -18,6 +18,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
+import io.kinescope.sdk.player.KinescopeDrmNotSupportedException
 
 @OptIn(UnstableApi::class)
 class FlutterKinescopeSdkPlugin :
@@ -158,6 +159,15 @@ class FlutterKinescopeSdkPlugin :
                     result.success(null)
                 }
 
+                "getNativeSdkVersion" -> {
+                    result.success(io.kinescope.sdk.BuildConfig.VERSION_NAME)
+                }
+
+                "enterFullscreen" -> {
+                    playerRegistry.enterFullscreen(playerIdFrom(call.arguments))
+                    result.success(null)
+                }
+
                 "exitOfflineFullscreen" -> {
                     KinescopeOfflinePlayerSession.exitFullscreen(
                         offlineContentIdFrom(call.arguments),
@@ -174,8 +184,14 @@ class FlutterKinescopeSdkPlugin :
                         videoId = videoId,
                         onSuccess = { result.success(null) },
                         onFailed = { error ->
+                            // 0.1.23: protected HLS (live DRM) needs Android 7.1+.
+                            val code = if (error is KinescopeDrmNotSupportedException) {
+                                "DRM_NOT_SUPPORTED"
+                            } else {
+                                "LOAD_FAILED"
+                            }
                             result.error(
-                                "LOAD_FAILED",
+                                code,
                                 error?.message ?: "Failed to load video",
                                 null,
                             )
@@ -184,7 +200,9 @@ class FlutterKinescopeSdkPlugin :
                 }
 
                 "play" -> {
-                    playerRegistry.get(playerIdFrom(call.arguments)).play()
+                    val playerId = playerIdFrom(call.arguments)
+                    playerRegistry.releaseDeferredMedia(playerId)
+                    playerRegistry.get(playerId).play()
                     result.success(null)
                 }
 

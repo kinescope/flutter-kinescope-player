@@ -143,7 +143,7 @@ Native player applies:
 | `disableFiles` | `disableOptions(_:)` with `.attachments` |
 | `accentColor` | timeline `setActiveColor(_:)` and overlay `setPlayBackgroundColor(_:)` |
 | `keepScreenOn` | `UIApplication.shared.isIdleTimerDisabled` while the player is on screen |
-| `showTimeline`, `showTimeIndicator` | `setShowsTimeline(_:)`, `setShowsTimeIndicator(_:)` on the control panel |
+| `showSeekBar`, `showTime` | `setShowsTimeline(_:)`, `setShowsTimeIndicator(_:)` on the control panel |
 | `defaultPosterAsset`, `liveAwaitingCoverAsset` | `setDefaultPoster(_:)`, `setLiveAwaitingCover(_:)` from a Flutter asset |
 | `onEnterFullScreen` / `onExitFullScreen` | native fullscreen |
 
@@ -183,8 +183,8 @@ parameters: const PlayerParameters(
   accentColor: Color(0xFF6262FC),
   showPlayPauseButton: false,
   showChaptersButton: false,
-  showTimeline: false,
-  showTimeIndicator: false,
+  showSeekBar: false,
+  showTime: false,
   fullscreenOnRotate: true,
   defaultPosterAsset: 'assets/poster.png',
   liveAwaitingCoverAsset: 'assets/live_soon.jpg',

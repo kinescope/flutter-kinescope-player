@@ -39,6 +39,8 @@ object KinescopeVideoCatalogHandler {
                         "id" to video.id,
                         "title" to video.title,
                         "duration" to video.duration,
+                        "subtitle" to video.subtitle,
+                        "posterUrl" to video.poster?.thumbnailUrl(),
                     )
                 }
                 withContext(Dispatchers.Main) {

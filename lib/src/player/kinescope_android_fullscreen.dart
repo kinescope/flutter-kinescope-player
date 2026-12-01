@@ -50,7 +50,7 @@ void applyKinescopeAndroidPictureInPictureUi({required bool pictureInPicture}) {
 
 Set<Factory<OneSequenceGestureRecognizer>> kinescopeAndroidViewGestureRecognizers() {
   return <Factory<OneSequenceGestureRecognizer>>{
-    Factory<EagerGestureRecognizer>(() => EagerGestureRecognizer()),
+    Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new),
   };
 }
 

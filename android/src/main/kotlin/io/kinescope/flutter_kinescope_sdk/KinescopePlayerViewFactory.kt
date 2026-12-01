@@ -92,8 +92,11 @@ class KinescopePlayerPlatformView(
 
     private val container = KinescopeTouchForwardingLayout(context)
 
+    private val secureSurface = registry.requiresSecureSurface(playerId)
+
     private val playerView = KinescopeFlutterPlayerViewFactory.createInline(
         activityProvider() ?: context,
+        secureSurface = secureSurface,
     )
 
     private val fullscreenController = KinescopeFullscreenController(
@@ -158,7 +161,9 @@ class KinescopePlayerPlatformView(
 
         )
 
+        registry.markViewSurface(playerId, secureSurface)
         registry.attachView(playerId, playerView)
+        KinescopeChromeSupport.install(playerView, registry.get(playerId), fullscreen = false)
         KinescopePlatformViewFocus.registerContainer(container)
         KinescopePlatformViewFocus.configureForFlutterTextInput(container, playerView)
         KinescopeSettingsEmbedHelper.prepare(playerView, container)
@@ -168,9 +173,13 @@ class KinescopePlayerPlatformView(
             pipSupport.onChromeRefreshed()
         }
 
+        fullscreenController.fullscreenOnRotate = registry.fullscreenOnRotate(playerId)
         fullscreenController.attach(playerView, registry.get(playerId))
         registry.setFullscreenExitHandler(playerId) {
             fullscreenController.requestExitFullscreen()
+        }
+        registry.setFullscreenEnterHandler(playerId) {
+            fullscreenController.requestEnterFullscreen()
         }
 
         fullscreenController.onFullscreenViewReady = {
@@ -202,8 +211,19 @@ class KinescopePlayerPlatformView(
 
 
     override fun dispose() {
+        if (!registry.isCurrentView(playerId, playerView)) {
+            // Replaced by a newer PlatformView for the same player (recreated for a
+            // SurfaceView). Registry handlers and the player belong to the new view now.
+            KinescopePlatformViewFocus.unregisterContainer(container)
+            pipSupport.dispose()
+            fullscreenController.detach()
+            KinescopeVideoSurfaceHelper.unbindView(playerView)
+            (container.parent as? ViewGroup)?.removeView(container)
+            return
+        }
         registry.setViewHideHandler(playerId, null)
         registry.setFullscreenExitHandler(playerId, null)
+        registry.setFullscreenEnterHandler(playerId, null)
         KinescopePlatformViewFocus.unregisterContainer(container)
         registry.setChromeRefreshListener(playerId, null)
 
