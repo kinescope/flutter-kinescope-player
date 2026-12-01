@@ -29,36 +29,32 @@ abstract class KinescopeDemoConfig {
 
   static const _apiKeyPref = 'kinescope_demo_api_key';
 
-  static String? _apiKey;
+  /// Saved on the device: a key, `''` after Clear, or `null` (nothing saved, use the build default).
+  static String? _savedKey;
 
-  /// Key typed on the device, or [defaultApiKey].
+  /// Key typed on the device; [defaultApiKey] until something is saved; `null` after Clear.
   static String? get apiKey {
-    final key = _apiKey ?? defaultApiKey;
-    return key.trim().isEmpty ? null : key.trim();
+    final key = (_savedKey ?? defaultApiKey).trim();
+    return key.isEmpty ? null : key;
   }
 
   static bool get hasApiKey => apiKey != null;
 
   /// `true` when the key was entered on the device, not taken from the build.
-  static bool get isKeyFromDevice => _apiKey != null;
+  static bool get isKeyFromDevice => _savedKey?.trim().isNotEmpty ?? false;
 
   /// Reads the key saved on the device. Call once before `runApp`.
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    _apiKey = prefs.getString(_apiKeyPref);
+    _savedKey = prefs.getString(_apiKeyPref);
   }
 
-  /// Saves the key on this device only. `null` or blank goes back to [defaultApiKey].
+  /// Saves the key on this device only. `null` or blank clears it: no key at all,
+  /// the build default does not come back.
   static Future<void> save(String? key) async {
     final prefs = await SharedPreferences.getInstance();
-    final trimmed = key?.trim();
-    if (trimmed == null || trimmed.isEmpty) {
-      _apiKey = null;
-      await prefs.remove(_apiKeyPref);
-    } else {
-      _apiKey = trimmed;
-      await prefs.setString(_apiKeyPref, trimmed);
-    }
+    _savedKey = key?.trim() ?? '';
+    await prefs.setString(_apiKeyPref, _savedKey!);
   }
 }
 

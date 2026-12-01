@@ -81,9 +81,9 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         switch call.method {
         case "configure":
             let args = call.arguments as? [String: Any]
-            if let key = args?["apiKey"] as? String, !key.isEmpty {
-                apiKey = key
-            }
+            // An empty key clears it (KinescopeOfflineDownload.clearApiKey).
+            let key = (args?["apiKey"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            apiKey = (key?.isEmpty == false) ? key : nil
             applySdkConfig()
             result(nil)
         case "createPlayer":

@@ -81,7 +81,7 @@ The home screen is the same stand layout as the native demo apps: an **API token
 | Player features | Subtitles, Chapters, Player options (controls, hidden elements, accent color, fullscreen from code) |
 | Protected content | DRM (FairPlay on iOS needs a physical device), Saved videos (API) |
 
-The API key is entered on the device (**ENTER** / **CHANGE** on the token card) and kept there. A build-time default comes from `--dart-define=KINESCOPE_API_KEY=...`.
+The API key is entered on the device (**ENTER** / **CHANGE** on the token card) and kept there; **Clear** removes it (on iOS the plugin drops it too). Until a key is saved, the build default from `--dart-define=KINESCOPE_API_KEY=...` is used.
 
 ## License
 

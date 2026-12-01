@@ -1,1 +1,12 @@
 * text eol=lf
+
+# Binary files: never convert line endings (it breaks images).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.jar binary

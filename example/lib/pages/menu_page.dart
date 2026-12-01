@@ -185,9 +185,12 @@ class _MenuPageState extends State<MenuPage> {
       return;
     }
     await KinescopeDemoConfig.save(result.key);
-    await KinescopeOfflineDownload.instance.initialize(
-      apiKey: KinescopeDemoConfig.apiKey,
-    );
+    final key = KinescopeDemoConfig.apiKey;
+    if (key == null) {
+      await KinescopeOfflineDownload.instance.clearApiKey();
+    } else {
+      await KinescopeOfflineDownload.instance.initialize(apiKey: key);
+    }
     if (mounted) {
       setState(() {});
     }
@@ -339,7 +342,7 @@ class _TokenCard extends StatelessWidget {
               ),
             ),
             onPressed: onEdit,
-            child: Text(KinescopeDemoConfig.isKeyFromDevice ? 'CHANGE' : 'ENTER'),
+            child: Text(KinescopeDemoConfig.hasApiKey ? 'CHANGE' : 'ENTER'),
           ),
         ],
       ),

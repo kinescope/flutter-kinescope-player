@@ -56,6 +56,17 @@ class KinescopeOfflineDownload {
         _bridge.downloadEvents.listen(_handleDownloadEvent);
   }
 
+  /// Drops the API key passed to [initialize]. Catalog and other dashboard
+  /// requests then go without a token until a new key is set.
+  ///
+  /// iOS only. Does nothing on Android and Web.
+  Future<void> clearApiKey() async {
+    if (kIsWeb || !Platform.isIOS) {
+      return;
+    }
+    await _bridge.configure(apiKey: '');
+  }
+
   Future<void> startDownload({
     required String contentId,
     required String manifestUri,
