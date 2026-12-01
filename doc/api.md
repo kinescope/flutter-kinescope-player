@@ -57,6 +57,8 @@ controller.timeUpdateStream.listen((update) {
 | `isFullscreen` | `true` while the native player is in fullscreen. | — | ✓ | — |
 | `dispose()` | Closes status and time-update streams. | ✓ | ✓ | ✓ |
 
+`KinescopeWarmup.start()` (iOS): one-time native start-up work before the first player, see [ios-native.md](ios-native.md#first-open-after-install).
+
 ---
 
 ## PlayerParameters

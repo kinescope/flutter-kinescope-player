@@ -56,6 +56,18 @@ class _MenuPageState extends State<MenuPage> {
   bool get _isIos => !kIsWeb && Platform.isIOS;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      KinescopeOfflineDownload.instance.initialize(
+        apiKey: KinescopeDemoConfig.apiKey,
+      );
+      // Media services, player images and chrome get ready while the menu is idle.
+      KinescopeWarmup.start();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final sections = <String, List<_DemoItem>>{
       'Playback': [
@@ -161,53 +173,18 @@ class _MenuPageState extends State<MenuPage> {
 
   /// The key is kept on this device only (`shared_preferences`), never sent anywhere else.
   Future<void> _editApiKey() async {
-    final controller = TextEditingController(
-      text: KinescopeDemoConfig.isKeyFromDevice ? KinescopeDemoConfig.apiKey : '',
-    );
-    final result = await showDialog<_KeyAction>(
+    // The dialog owns its text controller: disposing it here, while the dialog
+    // is still animating out, broke the framework (`_dependents.isEmpty`).
+    final result = await showDialog<_KeyResult>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('API key'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Paste an API key from your Kinescope account. '
-              'It is kept on this device only.',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: const InputDecoration(hintText: 'API key'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_KeyAction.clear),
-            child: const Text('Clear'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(_KeyAction.save),
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (_) => _ApiKeyDialog(
+        initial: KinescopeDemoConfig.isKeyFromDevice ? KinescopeDemoConfig.apiKey : null,
       ),
     );
-    final typed = controller.text;
-    controller.dispose();
     if (result == null) {
       return;
     }
-    await KinescopeDemoConfig.save(result == _KeyAction.save ? typed : null);
+    await KinescopeDemoConfig.save(result.key);
     await KinescopeOfflineDownload.instance.initialize(
       apiKey: KinescopeDemoConfig.apiKey,
     );
@@ -217,7 +194,72 @@ class _MenuPageState extends State<MenuPage> {
   }
 }
 
-enum _KeyAction { save, clear }
+/// `key == null` clears the key typed on the device.
+class _KeyResult {
+  final String? key;
+
+  const _KeyResult(this.key);
+}
+
+class _ApiKeyDialog extends StatefulWidget {
+  final String? initial;
+
+  const _ApiKeyDialog({this.initial});
+
+  @override
+  State<_ApiKeyDialog> createState() => _ApiKeyDialogState();
+}
+
+class _ApiKeyDialogState extends State<_ApiKeyDialog> {
+  late final _controller = TextEditingController(text: widget.initial ?? '');
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('API key'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Paste an API key from your Kinescope account. '
+            'It is kept on this device only.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(hintText: 'API key'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(const _KeyResult(null)),
+          child: const Text('Clear'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_KeyResult(_controller.text)),
+          child: const Text('Save'),
+        ),
+      ],
+    );
+  }
+}
+
+
 
 class _BrandMark extends StatelessWidget {
   const _BrandMark();

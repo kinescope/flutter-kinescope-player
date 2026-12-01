@@ -206,6 +206,16 @@ parameters: const PlayerParameters(
 
 Passed as `drmAuthToken` on `KinescopePlayerConfig` before the first load.
 
+### First open after install
+
+The first player after an install starts the iOS media services, decodes the player images and builds the native chrome, so it opens with a hitch. Start that work while the app is idle:
+
+```dart
+WidgetsBinding.instance.addPostFrameCallback((_) => KinescopeWarmup.start());
+```
+
+Call it once, from the first screen. It plays nothing. Does nothing on Android and Web. Judge launch speed in a release or profile build: a debug build is much slower on the first open.
+
 ### Live and protected live
 
 Pass the live video id like any other. The native player treats a video as live when the metadata has `type: "live"` **or** a `live` object; a running broadcast can come with `type: "vod"`. Live plays from HLS only.

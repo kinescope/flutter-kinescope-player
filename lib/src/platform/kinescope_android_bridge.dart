@@ -53,6 +53,11 @@ class KinescopeAndroidBridge {
     return playerId ?? 0;
   }
 
+  /// iOS: one-time native start-up work before the first player (see `KinescopeWarmup`).
+  Future<void> warmUp() {
+    return _methodChannel.invokeMethod<void>('warmUp');
+  }
+
   Future<void> hidePlayerView(int playerId) {
     return _methodChannel.invokeMethod<void>('hidePlayerView', playerId);
   }

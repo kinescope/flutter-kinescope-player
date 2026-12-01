@@ -16,14 +16,12 @@ import 'package:flutter_kinescope_sdk_example/kinescope_demo_config.dart';
 import 'package:flutter_kinescope_sdk_example/pages/menu_page.dart';
 import 'package:flutter_kinescope_sdk_example/theme/demo_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await KinescopeDemoConfig.load();
-  await KinescopeOfflineDownload.instance.initialize(
-    apiKey: KinescopeDemoConfig.apiKey,
-  );
+  // Downloads and the native warm-up start after the first frame (MenuPage),
+  // so they do not hold the launch screen.
   runApp(const MyApp());
 }
 

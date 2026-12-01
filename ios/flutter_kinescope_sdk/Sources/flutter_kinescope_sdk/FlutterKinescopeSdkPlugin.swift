@@ -1,5 +1,7 @@
+import AVFoundation
 import Flutter
 import KinescopeSDK
+import Metal
 import UIKit
 
 public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
@@ -108,6 +110,9 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             if let playerId = playerId(from: call.arguments) {
                 registry.session(playerId)?.hideView()
             }
+            result(nil)
+        case "warmUp":
+            KinescopeIosWarmup.start()
             result(nil)
         case "enterFullscreen":
             if let playerId = playerId(from: call.arguments) {
@@ -555,5 +560,33 @@ private func kinescopeInt(_ raw: Any?) -> Int? {
         return Int(truncating: value)
     default:
         return nil
+    }
+}
+
+/// The first player after an install pays for the media server, the player
+/// images and the first chrome layout. Same idea as `PlaybackWarmup` in the
+/// KinescopeSDK example app: do it while the app is idle, before the first tap.
+enum KinescopeIosWarmup {
+    private static var started = false
+    /// Keeps the media process up so the first real player does not start it.
+    private static var idlePlayer: AVPlayer?
+
+    static func start() {
+        guard !started else {
+            return
+        }
+        started = true
+        DispatchQueue.main.async {
+            idlePlayer = AVPlayer()
+            // Builds the default chrome once: images, fonts and layout get cached.
+            let view = KinescopePlayerView()
+            view.frame = CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width, height: 211)
+            view.setLayout(with: .default)
+            view.layoutIfNeeded()
+        }
+        DispatchQueue.global(qos: .utility).async {
+            // The first scaled image decode creates the Metal device; do it off the main thread.
+            _ = MTLCreateSystemDefaultDevice()
+        }
     }
 }
