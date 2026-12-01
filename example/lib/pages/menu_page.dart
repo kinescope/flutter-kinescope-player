@@ -22,6 +22,7 @@ import 'package:flutter_kinescope_sdk_example/pages/live_page.dart';
 import 'package:flutter_kinescope_sdk_example/pages/offline_download_page.dart';
 import 'package:flutter_kinescope_sdk_example/pages/player_options_page.dart';
 import 'package:flutter_kinescope_sdk_example/pages/player_page.dart';
+import 'package:flutter_kinescope_sdk_example/pages/playlist_page.dart';
 import 'package:flutter_kinescope_sdk_example/theme/demo_theme.dart';
 
 /// Stand home screen: API token card, demo screens in sections, versions at the bottom.
@@ -71,6 +72,15 @@ class _MenuPageState extends State<MenuPage> {
   Widget build(BuildContext context) {
     final sections = <String, List<_DemoItem>>{
       'Playback': [
+        _DemoItem(
+          title: 'Playlist',
+          details: _nativeSupported
+              ? 'Videos from your account with a playlist panel'
+              : 'Android and iOS only',
+          needsApiKey: true,
+          enabled: _nativeSupported,
+          onTap: () => _push(const PlaylistPage()),
+        ),
         _DemoItem(
           title: 'Player',
           details: 'Sample video, controller buttons, status and time updates',

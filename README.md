@@ -77,7 +77,7 @@ The home screen is the same stand layout as the native demo apps: an **API token
 
 | Section | Screens |
 | --- | --- |
-| Playback | Player (controller buttons, status and time updates), Live (stream by id, including DRM) |
+| Playback | Playlist (API: videos of your account, the first one starts on open), Player (controller buttons, status and time updates), Live (stream by id, including DRM) |
 | Player features | Subtitles, Chapters, Player options (controls, hidden elements, accent color, fullscreen from code) |
 | Protected content | DRM (FairPlay on iOS needs a physical device), Saved videos (API) |
 

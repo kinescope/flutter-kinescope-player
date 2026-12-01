@@ -450,10 +450,14 @@ class KinescopeCatalogVideo {
   final String title;
   final double? durationSeconds;
 
+  /// Poster image URL. iOS only for now; `null` on Android.
+  final String? posterUrl;
+
   const KinescopeCatalogVideo({
     required this.id,
     required this.title,
     this.durationSeconds,
+    this.posterUrl,
   });
 
   factory KinescopeCatalogVideo.fromMap(Map<String, dynamic> map) {
@@ -462,6 +466,7 @@ class KinescopeCatalogVideo {
       id: map['id'] as String? ?? '',
       title: map['title'] as String? ?? 'Untitled',
       durationSeconds: duration is num ? duration.toDouble() : null,
+      posterUrl: map['posterUrl'] as String?,
     );
   }
 

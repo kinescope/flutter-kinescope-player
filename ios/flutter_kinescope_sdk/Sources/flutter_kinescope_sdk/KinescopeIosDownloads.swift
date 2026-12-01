@@ -182,6 +182,9 @@ final class KinescopeIosDownloads: NSObject, KinescopeVideoDownloadableDelegate 
                     if let duration = video.duration {
                         item["duration"] = duration
                     }
+                    if let poster = video.posterURL?.absoluteString {
+                        item["posterUrl"] = poster
+                    }
                     return item
                 })
             case .failure(let error):
