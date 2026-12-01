@@ -142,6 +142,7 @@ Native player applies:
 | `showOptionsButton`, `showFullscreenButton`, `showChaptersButton`, `showSubtitlesButton` | `disableOptions(_:)`: `.more` + `.settings`, `.fullscreen`, `.chapters`, `.subtitles` |
 | `disableFiles` | `disableOptions(_:)` with `.attachments` |
 | `accentColor` | timeline `setActiveColor(_:)` and overlay `setPlayBackgroundColor(_:)` |
+| `keepScreenOn` | `UIApplication.shared.isIdleTimerDisabled` while the player is on screen |
 | `showTimeline`, `showTimeIndicator` | `setShowsTimeline(_:)`, `setShowsTimeIndicator(_:)` on the control panel |
 | `defaultPosterAsset`, `liveAwaitingCoverAsset` | `setDefaultPoster(_:)`, `setLiveAwaitingCover(_:)` from a Flutter asset |
 | `onEnterFullScreen` / `onExitFullScreen` | native fullscreen |
@@ -205,6 +206,16 @@ parameters: const PlayerParameters(
 ```
 
 Passed as `drmAuthToken` on `KinescopePlayerConfig` before the first load.
+
+### Screen lock
+
+While video plays, iOS keeps the screen on by itself (`AVPlayer.preventsDisplaySleepDuringVideoPlayback`). It locks on the auto-lock timer when nothing plays: before a live broadcast starts, during a long stall, on pause, and with the **Audio** quality. `keepScreenOn: true` keeps the screen on all the time the player is on screen:
+
+```dart
+parameters: const PlayerParameters(keepScreenOn: true),
+```
+
+The app's own screen-lock setting comes back when the last such player is closed or hidden.
 
 ### First open after install
 

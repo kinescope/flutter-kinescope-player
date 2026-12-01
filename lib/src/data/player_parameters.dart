@@ -135,6 +135,13 @@ class PlayerParameters {
   /// iOS only (KinescopeSDK 1.0.4+).
   final bool? showSubtitlesButton;
 
+  /// Keep the screen on while the player is on screen: playing, paused,
+  /// buffering, or showing the cover before a live broadcast starts.
+  /// The previous screen-lock setting comes back when the player is closed.
+  ///
+  /// iOS only. Without it iOS keeps the screen on only while video is playing.
+  final bool? keepScreenOn;
+
   /// Seek bar and play button color.
   ///
   /// iOS only (KinescopeSDK `setActiveColor` on the timeline and the
@@ -176,6 +183,7 @@ class PlayerParameters {
     this.showChaptersButton,
     this.showSubtitlesButton,
     this.accentColor,
+    this.keepScreenOn,
     this.disableFiles,
     this.watermark = const WatermarkParameters(),
     this.onEnterFullScreen,

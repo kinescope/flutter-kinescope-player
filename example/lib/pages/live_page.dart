@@ -45,7 +45,11 @@ class _LivePageState extends State<LivePage> {
       // A new player per id: the previous one is disposed with its widget.
       _controller = KinescopePlayerController(
         id,
-        parameters: const PlayerParameters(autoplay: true, nowPlaying: true),
+        parameters: const PlayerParameters(
+          autoplay: true,
+          nowPlaying: true,
+          keepScreenOn: true,
+        ),
       );
     });
   }
@@ -96,7 +100,8 @@ class _LivePageState extends State<LivePage> {
             child: Text(
               'Live indicator, quality choice and Audio are in the native '
               'player chrome. A DRM-protected stream plays on a physical '
-              'device only. The Lock Screen shows the stream as live.',
+              'device only. The Lock Screen shows the stream as live. '
+              'The screen stays on, also before the broadcast starts.',
               style: TextStyle(fontSize: 13, color: DemoTheme.secondaryText),
             ),
           ),

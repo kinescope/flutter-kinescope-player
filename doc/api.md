@@ -107,6 +107,7 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `showChaptersButton` | Chapters button. | `true` | — | ✓ | — |
 | `showSubtitlesButton` | Subtitles button. | `true` | — | ✓ | — |
 | `accentColor` | Seek bar and play button color (`Color`). | — | — | ✓ | — |
+| `keepScreenOn` | Keep the screen on while the player is on screen, also paused, buffering or before a live broadcast starts. | `false` | — | ✓ | — |
 | `defaultPosterAsset` | Flutter asset in place of the built-in poster. | — | — | ✓ | — |
 | `liveAwaitingCoverAsset` | Flutter asset shown before a live broadcast starts. | — | — | ✓ | — |
 | `onEnterFullScreen` | Callback when entering fullscreen. | — | ✓ | ✓ | ✓ |

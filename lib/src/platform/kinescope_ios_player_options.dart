@@ -57,6 +57,7 @@ Map<String, dynamic> kinescopeIosPlayerOptionsMap(PlayerParameters parameters) {
   putBool('showChaptersButton', parameters.showChaptersButton);
   putBool('showSubtitlesButton', parameters.showSubtitlesButton);
   putBool('disableFiles', parameters.disableFiles);
+  putBool('keepScreenOn', parameters.keepScreenOn);
   putString('defaultPosterAsset', parameters.defaultPosterAsset);
   putString('liveAwaitingCoverAsset', parameters.liveAwaitingCoverAsset);
 

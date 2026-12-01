@@ -43,6 +43,8 @@ struct KinescopeIosPlayerOptions {
     let showsSubtitlesButton: Bool
     /// `disableFiles`: hides additional materials.
     let hidesAttachments: Bool
+    /// Keep the screen on while the player is on screen, playing or not.
+    let keepScreenOn: Bool
 
     init(args: [String: Any]?) {
         autoplay = args?["autoplay"] as? Bool ?? false
@@ -92,6 +94,7 @@ struct KinescopeIosPlayerOptions {
         showsChaptersButton = args?["showChaptersButton"] as? Bool ?? true
         showsSubtitlesButton = args?["showSubtitlesButton"] as? Bool ?? true
         hidesAttachments = args?["disableFiles"] as? Bool ?? false
+        keepScreenOn = args?["keepScreenOn"] as? Bool ?? false
     }
 
     /// Buttons hidden with `disableOptions(_:)`.
@@ -272,6 +275,7 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         playerView = view
         view.isHidden = false
         player?.attach(view: view)
+        holdScreen(true)
     }
 
     func detach(view: KinescopePlayerView) {
@@ -280,14 +284,17 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         }
         player?.detach(view: view)
         playerView = nil
+        holdScreen(false)
     }
 
     func hideView() {
         player?.pause()
         playerView?.isHidden = true
+        holdScreen(false)
     }
 
     func teardown() {
+        holdScreen(false)
         player?.isNowPlayingEnabled = false
         player?.pause()
         player?.stop()
@@ -314,6 +321,19 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
 
     func play() {
         player?.play()
+    }
+
+    /// `keepScreenOn`: holds the idle timer while the view is on screen,
+    /// including the cover before a live broadcast starts and stalls.
+    private func holdScreen(_ hold: Bool) {
+        guard options.keepScreenOn else {
+            return
+        }
+        if hold {
+            KinescopeScreenAwake.acquire(self)
+        } else {
+            KinescopeScreenAwake.release(self)
+        }
     }
 
     func pause() {
@@ -480,4 +500,30 @@ func kinescopeActivatePlaybackAudioSession() {
     }
     try? session.setCategory(.playback, mode: .moviePlayback)
     try? session.setActive(true)
+}
+
+/// Keeps the screen on while at least one player with `keepScreenOn` is on screen.
+/// Restores the app's own `isIdleTimerDisabled` value when the last one goes.
+enum KinescopeScreenAwake {
+    private static var holders = Set<ObjectIdentifier>()
+    private static var appValue = false
+
+    static func acquire(_ holder: AnyObject) {
+        let id = ObjectIdentifier(holder)
+        guard !holders.contains(id) else {
+            return
+        }
+        if holders.isEmpty {
+            appValue = UIApplication.shared.isIdleTimerDisabled
+        }
+        holders.insert(id)
+        UIApplication.shared.isIdleTimerDisabled = true
+    }
+
+    static func release(_ holder: AnyObject) {
+        guard holders.remove(ObjectIdentifier(holder)) != nil, holders.isEmpty else {
+            return
+        }
+        UIApplication.shared.isIdleTimerDisabled = appValue
+    }
 }
