@@ -34,7 +34,7 @@ dependencies:
 | --- | --- |
 | Flutter | `>= 3.35.0` |
 | Dart | `>= 3.9.0 < 4.0.0` |
-| Android | `minSdk 24`, **JDK 17** |
+| Android | `minSdk 24`, **JDK 17** · protected live (Widevine over HLS) needs Android 7.1+ |
 | iOS | Swift, **iOS 15**, Xcode · Swift Package Manager **or** CocoaPods (one extra Podfile line, see below) |
 
 Android setup (manifest, API key, JDK) → [doc/android-native.md](doc/android-native.md).
@@ -79,7 +79,7 @@ The home screen is the stand layout of the native demo apps: an **API token** ca
 | --- | --- |
 | Playback | Playlist (API), Player (playback from Flutter: play, seek, volume, fullscreen), Live (stream by id, including DRM) |
 | Player features | Subtitles, Chapters, Custom Player (`PlayerParameters`: colors, controls, watermark, preload) |
-| Protected content | DRM (Widevine on Android, FairPlay on an iOS device), Saved videos (offline downloads, including DRM) |
+| Protected content | DRM (Widevine on Android, FairPlay on an iOS device), Saved videos (offline downloads, including DRM; download by link works without a token, the account catalog needs one) |
 
 The API key is entered on the device (token card) and kept there; a blank value clears it, also in the plugin.
 
