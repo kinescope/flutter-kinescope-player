@@ -195,7 +195,17 @@ The images are Flutter assets: list them under `flutter: assets:` in the app `pu
 
 ### Watermark
 
-The watermark comes from the server: KinescopeSDK (1.0.4+) reads it from the video metadata and draws it over the picture, in fullscreen and with pinch zoom too. Text, mode (`random` / `stripes`), scale, blinking and color are set in the Kinescope dashboard. No code is needed, and `PlayerParameters.watermark` is not used on iOS.
+The watermark comes from the server: KinescopeSDK reads `sdk.watermark` from the video metadata and draws it over the picture, in fullscreen, with pinch zoom and offline. All its fields are applied:
+
+| Field | |
+| --- | --- |
+| `text` | Text. Empty or blank: no watermark |
+| `mode` | `random` moves the text around the frame every 6 seconds, `stripes` draws diagonal rows over the whole frame. Default `random` |
+| `scale` | Text width as a share of the frame width. Default `0.25` |
+| `display_timeout` | Blinking: a number (same show and hide time) or `{visible, hidden}`, in milliseconds |
+| `color` | CSS colour `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`. Default white at 40% |
+
+It is set up in the Kinescope dashboard; no code is needed. `PlayerParameters.watermark` (`WatermarkParameters` with the same fields) is not used on iOS: KinescopeSDK has no API to set a watermark from code.
 
 ### DRM Authorization Backend
 

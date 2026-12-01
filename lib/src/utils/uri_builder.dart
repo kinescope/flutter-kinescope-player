@@ -53,10 +53,26 @@ class UriBuilder {
           'mode': '$escapeChar${args.watermark.mode}$escapeChar',
         if (args.watermark.text != null)
           'text': '$escapeChar${args.watermark.text}$escapeChar',
+        if (args.watermark.scale != null) 'scale': '${args.watermark.scale}',
+        if (args.watermark.displayTimeout != null)
+          'displayTimeout': _displayTimeout(args.watermark.displayTimeout!),
+        if (args.watermark.color != null)
+          'color': '$escapeChar${args.watermark.color}$escapeChar',
       },
     };
 
     return uiMap.isNotEmpty ? uiMap : null;
+  }
+
+  /// A number when show and hide times are equal, else `{visible, hidden}`.
+  static Object _displayTimeout(WatermarkDisplayTimeout timeout) {
+    if (timeout.visible == timeout.hidden) {
+      return '${timeout.visible}';
+    }
+    return {
+      'visible': '${timeout.visible}',
+      'hidden': '${timeout.hidden}',
+    };
   }
 
   static Map<String, Object>? parametersToBehavior(

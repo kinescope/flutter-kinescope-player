@@ -186,16 +186,59 @@ class PlayerParameters {
   });
 }
 
-/// Watermark over the video.
+/// Watermark over the video. The same fields as the watermark of a Kinescope
+/// player template (`sdk.watermark` in the video metadata).
 ///
-/// Android: drawn by the plugin over the picture (inline, fullscreen, PiP), in addition
-/// to a watermark configured in the Kinescope dashboard.
-/// iOS: not used; KinescopeSDK draws the watermark configured in the dashboard.
+/// - Android: the plugin draws [text] and [mode] over the picture (inline,
+///   fullscreen, PiP), in addition to a watermark configured in Kinescope.
+///   [scale], [displayTimeout] and [color] are not applied on Android yet.
+/// - iOS: KinescopeSDK draws the watermark configured in Kinescope, with all
+///   its fields. These values are not used: KinescopeSDK has no API to set a
+///   watermark from code.
+/// - Web: passed to the embed.
 class WatermarkParameters {
-  /// `random` (default) — the text jumps around the frame; `stripes` — diagonal rows.
+  /// Watermark text. Empty, blank or `null`: no watermark.
+  final String? text;
+
+  /// `random` (default) moves the text around the frame every 6 seconds;
+  /// `stripes` draws diagonal rows over the whole frame.
   final String? mode;
 
-  /// Watermark text. Empty or `null` — no watermark.
-  final String? text;
-  const WatermarkParameters({this.mode, this.text});
+  /// Text width as a share of the frame width. Default is `0.25`.
+  final double? scale;
+
+  /// Blinking: how long the text is shown and hidden. `null`: always shown.
+  final WatermarkDisplayTimeout? displayTimeout;
+
+  /// CSS colour `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`.
+  /// Default is white at 40% opacity.
+  final String? color;
+
+  const WatermarkParameters({
+    this.text,
+    this.mode,
+    this.scale,
+    this.displayTimeout,
+    this.color,
+  });
+
+  /// `false` when [text] is empty, blank or `null`.
+  bool get hasText => text?.trim().isNotEmpty ?? false;
+}
+
+/// Watermark blinking, in milliseconds. The same as `display_timeout` of the
+/// Kinescope watermark: a number (same show and hide time) or `{visible, hidden}`.
+class WatermarkDisplayTimeout {
+  /// How long the text is shown, ms.
+  final int visible;
+
+  /// How long the text is hidden, ms.
+  final int hidden;
+
+  const WatermarkDisplayTimeout({required this.visible, required this.hidden});
+
+  /// The same show and hide time, like a number in `display_timeout`.
+  const WatermarkDisplayTimeout.both(int milliseconds)
+      : visible = milliseconds,
+        hidden = milliseconds;
 }

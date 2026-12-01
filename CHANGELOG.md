@@ -79,6 +79,10 @@ Android player updated to **kotlin-kinescope-player 0.1.23**, iOS player to **io
 
 - Swift Package Manager is recommended. With CocoaPods add to `ios/Podfile`: `pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.5'` (KinescopeSDK is not on CocoaPods Trunk)
 
+### Shared
+
+- `WatermarkParameters`: the same fields as the Kinescope watermark — `text`, `mode`, `scale`, `displayTimeout` (`WatermarkDisplayTimeout`), `color`. Web passes them all to the embed; Android applies `text` and `mode`; iOS draws the watermark configured in Kinescope with all these fields
+
 ### Example app
 
 - Same UI as the native demo app (0.1.23): header, API token card, sections (Playback, Player features, Protected content), SDK versions

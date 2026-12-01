@@ -144,15 +144,25 @@ const PlayerParameters(
 
 ### WatermarkParameters
 
-| Field | Description |
-| ----- | ----------- |
-| `mode` | `random` (default) — jumps around the frame; `stripes` — diagonal rows. |
-| `text` | Watermark text. |
+The same fields as the watermark of a Kinescope player template (`sdk.watermark` in the video metadata).
+
+| Field | Description | Default | Android | iOS | Web |
+| ----- | ----------- | ------- | :---: | :---: | :---: |
+| `text` | Watermark text. Empty or blank: no watermark. | — | ✓ | server | ✓ |
+| `mode` | `random` moves the text around the frame every 6 seconds; `stripes` draws diagonal rows over the whole frame. | `random` | ✓ | server | ✓ |
+| `scale` | Text width as a share of the frame width. | `0.25` | — | server | ✓ |
+| `displayTimeout` | Blinking, ms: `WatermarkDisplayTimeout(visible:, hidden:)` or `WatermarkDisplayTimeout.both(ms)` (same show and hide time). | always shown | — | server | ✓ |
+| `color` | CSS colour `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`. | white, 40% | — | server | ✓ |
+
+**server** — on iOS, KinescopeSDK draws the watermark configured in Kinescope, with all these fields (`text`, `mode`, `scale`, `display_timeout`, `color`), including fullscreen, pinch zoom and offline. Values from Flutter are not used on iOS: KinescopeSDK has no API to set a watermark from code.
 
 ```dart
 const WatermarkParameters(
-  mode: 'random',
   text: 'Confidential',
+  mode: 'stripes',
+  scale: 0.3,
+  displayTimeout: WatermarkDisplayTimeout(visible: 5000, hidden: 2000),
+  color: '#FFFFFF66',
 );
 ```
 
