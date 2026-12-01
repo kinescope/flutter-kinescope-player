@@ -66,8 +66,9 @@ class KinescopeAndroidBridge {
     return _methodChannel.invokeMethod<void>('enterFullscreen', playerId);
   }
 
-  Future<void> exitFullscreen(int playerId) {
-    return _methodChannel.invokeMethod<void>('exitFullscreen', playerId);
+  /// iOS returns whether the player was in fullscreen; Android returns `null`.
+  Future<bool?> exitFullscreen(int playerId) {
+    return _methodChannel.invokeMethod<bool>('exitFullscreen', playerId);
   }
 
   Future<void> disposePlayer(int playerId) {

@@ -120,10 +120,12 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             }
             result(nil)
         case "exitFullscreen":
-            if let playerId = playerId(from: call.arguments) {
-                registry.session(playerId)?.exitFullscreen()
-            }
-            result(nil)
+            // Returns whether the player really was in fullscreen, so Back in
+            // Flutter can pop the route when the fullscreen flag was stale.
+            let session = playerId(from: call.arguments).flatMap { registry.session($0) }
+            let wasFullscreen = session?.isFullscreen ?? false
+            session?.exitFullscreen()
+            result(wasFullscreen)
         case "loadVideo":
             let args = call.arguments as? [String: Any]
             guard
@@ -252,10 +254,10 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             }
             result(nil)
         case "exitOfflineFullscreen":
-            if let contentId = call.arguments as? String {
-                offlineSessions[contentId]?.exitFullscreen()
-            }
-            result(nil)
+            let session = (call.arguments as? String).flatMap { offlineSessions[$0] }
+            let wasFullscreen = session?.isFullscreen ?? false
+            session?.exitFullscreen()
+            result(wasFullscreen)
         default:
             result(FlutterMethodNotImplemented)
         }
@@ -339,7 +341,7 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             fullscreenStates[session.id] = fullscreen
             methodChannel?.invokeMethod(
                 fullscreen ? "onEnterFullscreen" : "onExitFullscreen",
-                arguments: nil
+                arguments: ["playerId": session.id]
             )
         }
         fullscreenStates = fullscreenStates.filter { liveIds.contains($0.key) }
@@ -355,7 +357,7 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             offlineFullscreen[contentId] = fullscreen
             methodChannel?.invokeMethod(
                 fullscreen ? "onEnterFullscreen" : "onExitFullscreen",
-                arguments: nil
+                arguments: ["contentId": contentId]
             )
         }
         offlineFullscreen = offlineFullscreen.filter { liveOffline.contains($0.key) }

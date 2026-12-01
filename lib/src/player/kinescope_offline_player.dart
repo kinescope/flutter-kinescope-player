@@ -74,6 +74,13 @@ class _KinescopeOfflinePlayerState extends State<KinescopeOfflinePlayer> {
   }
 
   Future<void> _handleNativeUiEvents(MethodCall call) async {
+    // iOS tags fullscreen events with their player; skip other players'.
+    // Android sends no arguments.
+    final args = call.arguments;
+    if (args is Map &&
+        (args.containsKey('playerId') || args['contentId'] != widget.contentId)) {
+      return;
+    }
     if (call.method == 'onEnterFullscreen') {
       if (!mounted) {
         return;
@@ -112,10 +119,17 @@ class _KinescopeOfflinePlayerState extends State<KinescopeOfflinePlayer> {
     if (!_isFullscreen) {
       return false;
     }
-    await _methodChannel.invokeMethod<void>(
+    final wasFullscreen = await _methodChannel.invokeMethod<bool>(
       'exitOfflineFullscreen',
       widget.contentId,
     );
+    if (wasFullscreen == false) {
+      // iOS: the flag was stale (a fullscreen event from another player).
+      // Back pops the route instead of doing nothing. Android returns null.
+      _isFullscreen = false;
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      return false;
+    }
     return true;
   }
 

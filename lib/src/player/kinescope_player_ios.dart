@@ -85,6 +85,12 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
   }
 
   Future<void> _handleNativeUiEvents(MethodCall call) async {
+    // Fullscreen events carry the player they belong to; skip other players'.
+    final args = call.arguments;
+    if (args is Map &&
+        (args.containsKey('contentId') || args['playerId'] != _playerId)) {
+      return;
+    }
     final parameters = widget.controller.parameters;
     if (call.method == 'onEnterFullscreen') {
       if (!mounted) {
@@ -230,9 +236,20 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
     }
     final playerId = _playerId;
     if (playerId != null) {
-      await _bridge.exitFullscreen(playerId);
+      final wasFullscreen = await _bridge.exitFullscreen(playerId);
+      if (wasFullscreen == false) {
+        // The flag was stale (an event from another player): pop the route.
+        await _resetFullscreenFlag();
+        return false;
+      }
     }
     return true;
+  }
+
+  Future<void> _resetFullscreenFlag() async {
+    _isFullscreen = false;
+    widget.controller.controllerProxy.isFullscreen = false;
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
   Future<void> _preparePlatformViewPop() async {
