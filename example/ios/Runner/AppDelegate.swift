@@ -1,3 +1,4 @@
+import AVFoundation
 import Flutter
 import UIKit
 import flutter_kinescope_sdk
@@ -8,6 +9,11 @@ import flutter_kinescope_sdk
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Picture-in-Picture starts only with the `playback` audio session, as in the KinescopeSDK
+    // example. Off the main thread: the audio session talks to the system and slows the launch.
+    DispatchQueue.global(qos: .userInitiated).async {
+      try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

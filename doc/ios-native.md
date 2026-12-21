@@ -79,7 +79,9 @@ When you upgrade `flutter_kinescope_sdk`, check the changelog: if the bundled `K
 
 ### Picture-in-Picture
 
-Add background audio to the app `Info.plist` so the system PiP session can continue:
+The PiP button is in the player's "…" menu when the device supports PiP. iOS starts PiP only when the app's audio session has the `playback` category, and keeps it going in the background only with background audio. Without both the button does nothing.
+
+1. Background audio in the app `Info.plist`:
 
 ```xml
 <key>UIBackgroundModes</key>
@@ -88,7 +90,23 @@ Add background audio to the app `Info.plist` so the system PiP session can conti
 </array>
 ```
 
-The example app already has this key.
+2. The `playback` audio session, set once at launch in `ios/Runner/AppDelegate.swift`, as the KinescopeSDK example does:
+
+```swift
+import AVFoundation
+
+override func application(
+  _ application: UIApplication,
+  didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+) -> Bool {
+  DispatchQueue.global(qos: .userInitiated).async {
+    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+  }
+  return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+}
+```
+
+`allowsBackgroundPlayback: true` or `nowPlaying: true` also switch the session to `playback`, so PiP works with them without step 2. The example app does both steps.
 
 ### API key
 
