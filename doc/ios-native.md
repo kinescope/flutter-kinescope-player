@@ -186,6 +186,13 @@ It returns the top view controller's orientations within the ones in `Info.plist
 
 `Info.plist` must allow landscape (`UIInterfaceOrientationLandscapeLeft` / `Right`) for landscape fullscreen.
 
+In `Info.plist`, `UIViewControllerBasedStatusBarAppearance` must be `true` (or absent): the KinescopeSDK fullscreen controller hides the status bar itself. Older Flutter templates set it to `false`; then the status bar is left to the old `UIApplication` API, which is a no-op on iOS 27, and it flashes on and off in fullscreen and during the turn.
+
+```xml
+<key>UIViewControllerBasedStatusBarAppearance</key>
+<true/>
+```
+
 Keep the Flutter screens portrait, as the KinescopeSDK example does with its screens:
 
 ```dart
