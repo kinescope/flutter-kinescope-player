@@ -1,6 +1,6 @@
 # iOS — native player
 
-Native side of the SDK: [`ios-kinescope-player` **1.0.7**](https://github.com/kinescope/ios-kinescope-player) (`KinescopeSDK`) via a `UiKitView`.
+Native side of the SDK: [`ios-kinescope-player` **1.0.8**](https://github.com/kinescope/ios-kinescope-player) (`KinescopeSDK`) via a `UiKitView`.
 
 ← [Home](../README.md) · [Android (native)](android-native.md) · [Web (embed)](embed-webview.md) · [Shared API](api.md)
 
@@ -31,7 +31,7 @@ Deployment target is **iOS 15**. The plugin supports both Swift Package Manager 
 | | Swift Package Manager (recommended) | CocoaPods |
 | --- | --- | --- |
 | What you do | Nothing beyond enabling SPM | Add one line to `ios/Podfile` |
-| How `KinescopeSDK` 1.0.7 arrives | Flutter resolves it from git | From git via the `:git` / `:tag` line below |
+| How `KinescopeSDK` 1.0.8 arrives | Flutter resolves it from git | From git via the `:git` / `:tag` line below |
 
 ### Swift Package Manager (recommended)
 
@@ -41,11 +41,11 @@ If your Flutter version has SPM on by default, there is nothing to do. Otherwise
 flutter config --enable-swift-package-manager
 ```
 
-Flutter then picks up the plugin's `Package.swift`, and `KinescopeSDK` **1.0.7** is resolved from git with no Podfile changes.
+Flutter then picks up the plugin's `Package.swift`, and `KinescopeSDK` **1.0.8** is resolved from git with no Podfile changes.
 
 ### CocoaPods
 
-> **Required.** CocoaPods Trunk has only old `KinescopeSDK` versions and takes no new ones. Without the line below `pod install` stops with a version error (the plugin needs `KinescopeSDK` 1.0.7 or newer). Swift Package Manager needs no extra line.
+> **Required.** CocoaPods Trunk has only old `KinescopeSDK` versions and takes no new ones. Without the line below `pod install` stops with a version error (the plugin needs `KinescopeSDK` 1.0.8 or newer). Swift Package Manager needs no extra line.
 
 In `ios/Podfile`, inside the existing `target 'Runner' do` block, keep what Flutter generated and add the `pod 'KinescopeSDK'` line:
 
@@ -58,7 +58,7 @@ target 'Runner' do
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 
   # Required by flutter_kinescope_sdk: KinescopeSDK is not on CocoaPods Trunk.
-  pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.7'
+  pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.8'
 end
 
 post_install do |installer|

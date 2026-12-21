@@ -15,7 +15,7 @@
 import 'package:flutter_kinescope_sdk/src/data/player_parameters.dart';
 import 'package:flutter_kinescope_sdk/src/platform/kinescope_player_options.dart';
 
-/// Options for the iOS native player (KinescopeSDK 1.0.7).
+/// Options for the iOS native player (KinescopeSDK 1.0.8).
 ///
 /// The shared native map plus the web embed parameters KinescopeSDK 1.0.4
 /// supports natively. Kept apart from [kinescopePlayerOptionsMap] so the

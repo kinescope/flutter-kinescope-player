@@ -37,7 +37,7 @@ With Swift Package Manager nothing extra is needed.
 With CocoaPods, `KinescopeSDK` is not on CocoaPods Trunk, so add this line to the `Runner` target in `ios/Podfile`, otherwise `pod install` fails:
 
 ```ruby
-pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.7'
+pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.8'
 ```
 
 Details → [iOS setup](ios-native.md#setup).

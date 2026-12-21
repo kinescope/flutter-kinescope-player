@@ -3,9 +3,16 @@
 
 ## 0.2.8
 
-iOS player updated to **ios-kinescope-player 1.0.7** (`KinescopeSDK`). Android is unchanged.
+iOS player updated to **ios-kinescope-player 1.0.8** (`KinescopeSDK`). Android is unchanged.
 
 ### iOS
+
+**KinescopeSDK 1.0.8**
+
+- Turning the phone to landscape over the Flutter page (kept portrait) opens fullscreen with the same turn animation as the fullscreen button
+- Leaving fullscreen: the video turns, shrinks and moves to its place in one motion, waiting until Flutter has laid the page out (no jump at the end, no float up from the middle of the screen)
+- Captions are hidden while fullscreen opens and closes and fade in once the player has landed
+- The home indicator is asked hidden as soon as fullscreen opens and after every turn
 
 **KinescopeSDK 1.0.7**
 
@@ -36,11 +43,11 @@ iOS player updated to **ios-kinescope-player 1.0.7** (`KinescopeSDK`). Android i
 - The status bar flashed when fullscreen opened: the plugin changed it from Flutter (`SystemChrome.setEnabledSystemUIMode`) while KinescopeSDK hid it in its fullscreen controller. The plugin no longer touches the status bar on iOS (those calls are no-ops on iOS 27 anyway)
 - Leaving fullscreen with a landscape video left the inline player turned a quarter and sized for landscape (KinescopeSDK 1.0.7 returns the view with its rotation when the Flutter page relaid out meanwhile). The plugin puts it back upright and fills the platform view
 - The white home indicator stayed over the video in fullscreen: iOS took the setting from the `FlutterViewController` under the fullscreen screen. The plugin asks the Flutter engine to hide it while a player is in fullscreen and shows it again after
-- CocoaPods: the plugin now requires `KinescopeSDK` 1.0.7 or newer. Without the `:git` line in the Podfile, `pod install` stops with a clear version error instead of building the old Trunk version and failing with `Cannot find 'KinescopeApiHelper' in scope`
+- CocoaPods: the plugin now requires `KinescopeSDK` 1.0.8 or newer. Without the `:git` line in the Podfile, `pod install` stops with a clear version error instead of building the old Trunk version and failing with `Cannot find 'KinescopeApiHelper' in scope`
 
 **Install**
 
-- Swift Package Manager is recommended. With CocoaPods: `pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.7'`
+- Swift Package Manager is recommended. With CocoaPods: `pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.8'`
 
 ## 0.2.7
 
