@@ -46,6 +46,13 @@ class PlayerParameters {
   final void Function()? onEnterPictureInPicture;
   final void Function()? onExitPictureInPicture;
 
+  /// Called when the caption search opens over the player, so the app can hide
+  /// its own buttons drawn over the video. iOS only (KinescopeSDK 1.0.7+).
+  final void Function()? onCaptionSearchOpened;
+
+  /// Called when the caption search closes. iOS only (KinescopeSDK 1.0.7+).
+  final void Function()? onCaptionSearchClosed;
+
   /// Sets the user-agent.
   final String? userAgent;
   final String? externalId;
@@ -140,6 +147,32 @@ class PlayerParameters {
   /// iOS only. Without it iOS keeps the screen on only while video is playing.
   final bool? keepScreenOn;
 
+  /// `false`: no poster at all, neither the video's own nor the built-in one;
+  /// the view stays black until the picture. Default is `true`.
+  ///
+  /// iOS only (KinescopeSDK 1.0.7+).
+  final bool? showPoster;
+
+  /// When `controller.load()` puts the next video into the same player:
+  /// `true` shows the new video's poster while it loads, `false` (default)
+  /// keeps the view black until its first frame.
+  ///
+  /// iOS only (KinescopeSDK 1.0.7+).
+  final bool? showPosterOnVideoChange;
+
+  /// Animate fullscreen: the video grows from its place on the page and
+  /// shrinks back. Default is `true`; `false` switches at once.
+  ///
+  /// iOS only (KinescopeSDK 1.0.7+).
+  final bool? animateFullscreen;
+
+  /// How long the buttons opened with "…" stay open without a tap before they
+  /// fold back. Default is 5 seconds. [Duration.zero] keeps them open until
+  /// "…" is tapped again.
+  ///
+  /// iOS only (KinescopeSDK 1.0.7+).
+  final Duration? optionsCollapseTimeout;
+
   const PlayerParameters({
     this.autofocus,
     this.autoplay,
@@ -177,12 +210,18 @@ class PlayerParameters {
     this.defaultPosterAsset,
     this.liveAwaitingCoverAsset,
     this.keepScreenOn,
+    this.showPoster,
+    this.showPosterOnVideoChange,
+    this.animateFullscreen,
+    this.optionsCollapseTimeout,
     this.disableFiles,
     this.watermark = const WatermarkParameters(),
     this.onEnterFullScreen,
     this.onExitFullScreen,
     this.onEnterPictureInPicture,
     this.onExitPictureInPicture,
+    this.onCaptionSearchOpened,
+    this.onCaptionSearchClosed,
   });
 }
 

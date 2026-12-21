@@ -62,6 +62,13 @@ class KinescopeAndroidBridge {
     return _methodChannel.invokeMethod<void>('hidePlayerView', playerId);
   }
 
+  /// iOS: reloads the subtitle list of the current video, returns track titles.
+  Future<List<String>> reloadSubtitles(int playerId) async {
+    final titles =
+        await _methodChannel.invokeListMethod<String>('reloadSubtitles', playerId);
+    return titles ?? const <String>[];
+  }
+
   Future<void> enterFullscreen(int playerId) {
     return _methodChannel.invokeMethod<void>('enterFullscreen', playerId);
   }

@@ -80,7 +80,8 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       ..setUnuteCallback(_proxyUnmute)
       ..setEnterFullscreenCallback(_proxyEnterFullscreen)
       ..setExitFullscreenCallback(_proxyExitFullscreen)
-      ..setIsFullscreenCallback(() => _isFullscreen);
+      ..setIsFullscreenCallback(() => _isFullscreen)
+      ..setReloadSubtitlesCallback(_proxyReloadSubtitles);
 
     await _bridge.loadVideo(playerId, widget.controller.videoId);
   }
@@ -121,6 +122,16 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       final status = statusFromAndroidEvent(event['status'] as String?);
       if (status != null && !widget.controller.statusController.isClosed) {
         widget.controller.statusController.add(status);
+      }
+      return;
+    }
+
+    if (type == 'captionSearch') {
+      final parameters = widget.controller.parameters;
+      if (event['open'] == true) {
+        parameters.onCaptionSearchOpened?.call();
+      } else {
+        parameters.onCaptionSearchClosed?.call();
       }
       return;
     }
@@ -203,6 +214,14 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       return;
     }
     _bridge.mute(playerId);
+  }
+
+  Future<List<String>> _proxyReloadSubtitles() {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return Future.value(const <String>[]);
+    }
+    return _bridge.reloadSubtitles(playerId);
   }
 
   void _proxyEnterFullscreen() {

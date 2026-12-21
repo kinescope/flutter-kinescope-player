@@ -10,7 +10,7 @@ Install the plugin, set up each platform and play the first video.
 
 ```yaml
 dependencies:
-  flutter_kinescope_sdk: ^0.2.7
+  flutter_kinescope_sdk: ^0.2.8
 ```
 
 ## Requirements
@@ -37,7 +37,7 @@ With Swift Package Manager nothing extra is needed.
 With CocoaPods, `KinescopeSDK` is not on CocoaPods Trunk, so add this line to the `Runner` target in `ios/Podfile`, otherwise `pod install` fails:
 
 ```ruby
-pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.5'
+pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.7'
 ```
 
 Details → [iOS setup](ios-native.md#setup).

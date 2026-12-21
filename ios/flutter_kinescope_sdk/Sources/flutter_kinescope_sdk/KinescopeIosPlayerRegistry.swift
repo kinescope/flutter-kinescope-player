@@ -45,6 +45,20 @@ struct KinescopeIosPlayerOptions {
     let hidesAttachments: Bool
     /// Keep the screen on while the player is on screen, playing or not.
     let keepScreenOn: Bool
+    // KinescopeSDK 1.0.7
+    /// `false`: no poster at all, the view stays black until the picture. `nil`: SDK default (`true`).
+    let showsPoster: Bool?
+    /// `true`: the next video's poster while it loads. `nil`: SDK default (black until the first frame).
+    let showsPosterOnVideoChange: Bool?
+    /// `false`: fullscreen switches without animation. `nil`: SDK default (animated).
+    let animatesFullscreen: Bool?
+    /// Fold-back delay of the buttons behind "…". `.keepOpen`: never fold back. `nil`: SDK default (5 s).
+    let optionsCollapseTimeout: OptionsCollapse?
+
+    enum OptionsCollapse {
+        case after(TimeInterval)
+        case keepOpen
+    }
 
     init(args: [String: Any]?) {
         autoplay = args?["autoplay"] as? Bool ?? false
@@ -95,6 +109,14 @@ struct KinescopeIosPlayerOptions {
         showsSubtitlesButton = args?["showSubtitlesButton"] as? Bool ?? true
         hidesAttachments = args?["disableFiles"] as? Bool ?? false
         keepScreenOn = args?["keepScreenOn"] as? Bool ?? false
+        showsPoster = args?["showPoster"] as? Bool
+        showsPosterOnVideoChange = args?["showPosterOnVideoChange"] as? Bool
+        animatesFullscreen = args?["animateFullscreen"] as? Bool
+        if let ms = (args?["optionsCollapseTimeoutMs"] as? NSNumber)?.intValue {
+            optionsCollapseTimeout = ms > 0 ? .after(TimeInterval(ms) / 1000) : .keepOpen
+        } else {
+            optionsCollapseTimeout = nil
+        }
     }
 
     /// Buttons hidden with `disableOptions(_:)`.
@@ -131,6 +153,15 @@ struct KinescopeIosPlayerOptions {
         if let fullscreenOnRotate {
             builder = builder.setFullscreenOnRotate(fullscreenOnRotate)
         }
+        if let showsPoster {
+            builder = builder.setShowsPoster(showsPoster)
+        }
+        if let showsPosterOnVideoChange {
+            builder = builder.setShowsPosterOnVideoChange(showsPosterOnVideoChange)
+        }
+        if let animatesFullscreen {
+            builder = builder.setAnimatesFullscreen(animatesFullscreen)
+        }
         guard controls else {
             // Same as Android: no play/pause, seek bar, time or option buttons.
             // The player is still driven from KinescopePlayerController.
@@ -148,10 +179,18 @@ struct KinescopeIosPlayerOptions {
             }
             builder = builder.setOverlay(overlay.build())
         }
-        if !showsTimeline || !showsTimeIndicator || accentColor != nil {
+        if !showsTimeline || !showsTimeIndicator || accentColor != nil || optionsCollapseTimeout != nil {
             var panel = KinescopeControlPanelConfiguration.builder()
                 .setShowsTimeline(showsTimeline)
                 .setShowsTimeIndicator(showsTimeIndicator)
+            switch optionsCollapseTimeout {
+            case .after(let seconds)?:
+                panel = panel.setOptionsCollapseTimeout(seconds)
+            case .keepOpen?:
+                panel = panel.setOptionsCollapseTimeout(nil)
+            case nil:
+                break
+            }
             if let accentColor {
                 panel = panel.setTimeline(
                     KinescopePlayerTimelineConfiguration.builder()
@@ -411,6 +450,42 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
 
     func playerDidFinishPlaying() {
         emitStatus("ended")
+    }
+
+    // MARK: KinescopeSDK 1.0.7
+
+    /// Fullscreen closed while the inline view had left the screen (Flutter rebuilt or
+    /// removed the platform view). Move the picture to the view on screen now, or pause.
+    func player(lostInlineContainerOf view: KinescopePlayerView) {
+        if let current = playerView, current !== view, current.window != nil {
+            player?.attach(view: current)
+        } else {
+            player?.pause()
+        }
+    }
+
+    func playerDidOpenCaptionSearch() {
+        emit(["playerId": id, "type": "captionSearch", "open": true])
+    }
+
+    func playerDidCloseCaptionSearch() {
+        emit(["playerId": id, "type": "captionSearch", "open": false])
+    }
+
+    /// Loads the subtitle list again without restarting the video. Track titles or an error.
+    func reloadSubtitles(completion: @escaping (Result<[String], Error>) -> Void) {
+        guard let player else {
+            completion(.success([]))
+            return
+        }
+        player.reloadSubtitles { result in
+            switch result {
+            case .success(let titles):
+                completion(.success(titles))
+            case .failure(let error):
+                completion(.failure(error))
+            }
+        }
     }
 
     func player(playbackPositionMovedTo time: TimeInterval) {

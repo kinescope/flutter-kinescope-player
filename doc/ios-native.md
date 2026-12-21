@@ -1,6 +1,6 @@
 # iOS — native player
 
-Native side of the SDK: [`ios-kinescope-player` **1.0.5**](https://github.com/kinescope/ios-kinescope-player) (`KinescopeSDK`) via a `UiKitView`.
+Native side of the SDK: [`ios-kinescope-player` **1.0.7**](https://github.com/kinescope/ios-kinescope-player) (`KinescopeSDK`) via a `UiKitView`.
 
 ← [Home](../README.md) · [Android (native)](android-native.md) · [Web (embed)](embed-webview.md) · [Shared API](api.md)
 
@@ -31,7 +31,7 @@ Deployment target is **iOS 15**. The plugin supports both Swift Package Manager 
 | | Swift Package Manager (recommended) | CocoaPods |
 | --- | --- | --- |
 | What you do | Nothing beyond enabling SPM | Add one line to `ios/Podfile` |
-| How `KinescopeSDK` 1.0.5 arrives | Flutter resolves it from git | From git via the `:git` / `:tag` line below |
+| How `KinescopeSDK` 1.0.7 arrives | Flutter resolves it from git | From git via the `:git` / `:tag` line below |
 
 ### Swift Package Manager (recommended)
 
@@ -41,11 +41,11 @@ If your Flutter version has SPM on by default, there is nothing to do. Otherwise
 flutter config --enable-swift-package-manager
 ```
 
-Flutter then picks up the plugin's `Package.swift`, and `KinescopeSDK` **1.0.5** is resolved from git with no Podfile changes.
+Flutter then picks up the plugin's `Package.swift`, and `KinescopeSDK` **1.0.7** is resolved from git with no Podfile changes.
 
 ### CocoaPods
 
-> **Required.** `KinescopeSDK` is not published to CocoaPods Trunk (Trunk stops accepting new releases on December 2, 2026). `pod install` **fails** with `Unable to find a specification for 'KinescopeSDK'` until you add the line below.
+> **Required.** CocoaPods Trunk has only old `KinescopeSDK` versions and takes no new ones. Without the line below `pod install` stops with a version error (the plugin needs `KinescopeSDK` 1.0.7 or newer). Swift Package Manager needs no extra line.
 
 In `ios/Podfile`, inside the existing `target 'Runner' do` block, keep what Flutter generated and add the `pod 'KinescopeSDK'` line:
 
@@ -58,7 +58,7 @@ target 'Runner' do
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 
   # Required by flutter_kinescope_sdk: KinescopeSDK is not on CocoaPods Trunk.
-  pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.5'
+  pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.7'
 end
 
 post_install do |installer|
@@ -143,6 +143,9 @@ Native player applies:
 | `disableFiles` | `disableOptions(_:)` with `.attachments` |
 | `accentColor` | timeline `setActiveColor(_:)` and overlay `setPlayBackgroundColor(_:)` |
 | `keepScreenOn` | `UIApplication.shared.isIdleTimerDisabled` while the player is on screen |
+| `showPoster`, `showPosterOnVideoChange`, `animateFullscreen` | `setShowsPoster(_:)`, `setShowsPosterOnVideoChange(_:)`, `setAnimatesFullscreen(_:)` on the layout (1.0.7) |
+| `optionsCollapseTimeout` | `setOptionsCollapseTimeout(_:)` on the control panel (1.0.7); `Duration.zero` → `nil` |
+| `onCaptionSearchOpened` / `onCaptionSearchClosed` | `playerDidOpenCaptionSearch()` / `playerDidCloseCaptionSearch()` (1.0.7) |
 | `showSeekBar`, `showTime` | `setShowsTimeline(_:)`, `setShowsTimeIndicator(_:)` on the control panel |
 | `defaultPosterAsset`, `liveAwaitingCoverAsset` | `setDefaultPoster(_:)`, `setLiveAwaitingCover(_:)` from a Flutter asset |
 | `onEnterFullScreen` / `onExitFullScreen` | native fullscreen |
@@ -162,6 +165,22 @@ if (controller.isFullscreen) { … }
 ```
 
 Works with `controls: false` and `showFullscreenButton: false` too. `onEnterFullScreen` / `onExitFullScreen` fire as with the button.
+
+KinescopeSDK 1.0.7 animates fullscreen: the video grows from its place on the page and shrinks back, turning a quarter for a landscape video. `animateFullscreen: false` switches at once. Fullscreen is presented over the app's screens, so the Flutter navigation stack under it stays as it is. If Flutter removed or rebuilt the player while it was in fullscreen, the plugin moves the picture to the player now on screen when fullscreen closes, or pauses.
+
+### Poster, "…" buttons, subtitles, caption search (1.0.7)
+
+```dart
+parameters: PlayerParameters(
+  showPoster: false,                       // black until the picture, no poster
+  showPosterOnVideoChange: true,           // poster of the next video while it loads after load()
+  optionsCollapseTimeout: Duration(seconds: 10),   // Duration.zero: keep the "…" buttons open
+  onCaptionSearchOpened: () => hideMyOverlay(),
+  onCaptionSearchClosed: () => showMyOverlay(),
+),
+```
+
+`controller.reloadSubtitles()` loads the subtitle list again without restarting the video, for example after subtitles were added in Kinescope, and returns the track titles. Track names are in the device language; captions scale with the player and are larger in fullscreen.
 
 Not applied on iOS: `speedbtn` (speed lives inside the settings menu in KinescopeSDK and cannot be hidden on its own). See [api.md](api.md).
 
@@ -260,7 +279,7 @@ parameters: const PlayerParameters(
 
 ---
 
-## Native UI (1.0.5)
+## Native UI (1.0.7)
 
 Chrome is drawn by `KinescopeSDK`, not a Flutter overlay.
 

@@ -55,6 +55,7 @@ controller.timeUpdateStream.listen((update) {
 | `enterFullscreen()` | Opens fullscreen from code. Works with `controls: false` / hidden fullscreen button. Fires `onEnterFullScreen`. | ✓ | ✓ | — |
 | `exitFullscreen()` | Closes fullscreen from code. Fires `onExitFullScreen`. | ✓ | ✓ | — |
 | `isFullscreen` | Whether the player is in fullscreen. | ✓ | ✓ | — |
+| `reloadSubtitles()` | Loads the subtitle list again without restarting the video; returns track titles (`Future<List<String>>`). Empty list where not supported. | — | ✓ | — |
 | `errors` | Stream of `KinescopePlayerError` (`LOAD_FAILED`, `DRM_NOT_SUPPORTED`). | ✓ | — | — |
 | `dispose()` | Closes status, time-update and error streams. | ✓ | ✓ | ✓ |
 
@@ -110,6 +111,11 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `allowsBackgroundPlayback` | Keep the sound playing in the background. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
 | `nowPlaying` | Lock Screen and Control Center controls. One player at a time. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
 | `keepScreenOn` | Keep the screen on while the player is on screen, also paused, buffering or before a live broadcast starts. Android keeps the screen on while playing by itself. | `false` | — | ✓ | — |
+| `showPoster` | `false`: no poster at all; black until the picture. | `true` | — | ✓ | — |
+| `showPosterOnVideoChange` | On `load()` of the next video: `true` shows its poster while it loads, `false` keeps black until the first frame. | `false` | — | ✓ | — |
+| `animateFullscreen` | Fullscreen grows from the player's place and shrinks back. `false` switches at once. | `true` | — | ✓ | — |
+| `optionsCollapseTimeout` | How long the buttons behind "…" stay open without a tap. `Duration.zero` keeps them open. | 5 s | — | ✓ | — |
+| `onCaptionSearchOpened` / `onCaptionSearchClosed` | Caption search opened / closed over the player (hide your own buttons over the video). | — | — | ✓ | — |
 | `defaultPosterAsset` | Flutter asset in place of the built-in poster. | — | — | ✓ | — |
 | `liveAwaitingCoverAsset` | Flutter asset shown before a live broadcast starts. | — | — | ✓ | — |
 | `onEnterFullScreen` | Callback when entering fullscreen. | — | ✓ | ✓ | ✓ |
@@ -175,5 +181,5 @@ const WatermarkParameters(
 | | |
 | --- | --- |
 | **Android native** | Setup, PiP, offline, chrome → [android-native.md](android-native.md) |
-| **iOS native** | KinescopeSDK 1.0.5, fullscreen, PiP, offline → [ios-native.md](ios-native.md) |
+| **iOS native** | KinescopeSDK 1.0.7, fullscreen, PiP, offline → [ios-native.md](ios-native.md) |
 | **Web embed** | iframe specifics → [embed-webview.md](embed-webview.md) |

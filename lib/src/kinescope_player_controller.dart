@@ -137,6 +137,11 @@ class KinescopePlayerController {
   /// Whether the player is currently in fullscreen (Android and iOS).
   bool get isFullscreen => controllerProxy.isFullscreen;
 
+  /// Loads the subtitle list of the current video again without restarting it,
+  /// for example after subtitles were added in Kinescope. Returns the track
+  /// titles. iOS only (KinescopeSDK 1.0.7+); an empty list on Android and Web.
+  Future<List<String>> reloadSubtitles() => controllerProxy.reloadSubtitles();
+
   /// Close [statusController] and [timeUpdateController] stream.
   void dispose() {
     statusController.close();

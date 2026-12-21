@@ -116,6 +116,23 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         case "warmUp":
             KinescopeIosWarmup.start()
             result(nil)
+        case "reloadSubtitles":
+            guard let session = session(for: call.arguments) else {
+                result([String]())
+                return
+            }
+            session.reloadSubtitles { outcome in
+                DispatchQueue.main.async {
+                    switch outcome {
+                    case .success(let titles):
+                        result(titles)
+                    case .failure(let error):
+                        result(FlutterError(code: "SUBTITLES_FAILED",
+                                            message: String(describing: error),
+                                            details: nil))
+                    }
+                }
+            }
         case "enterFullscreen":
             if let playerId = playerId(from: call.arguments) {
                 registry.session(playerId)?.enterFullscreen()
@@ -294,7 +311,7 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         Kinescope.shared.setConfig(
             KinescopeConfig(endpoint: endpoint, referer: referer, apiKey: apiKey, userAgent: userAgent)
         )
-        // 1.0.5: setConfig keeps the downloaders and their delegates, nothing to re-attach.
+        // 1.0.5+: setConfig keeps the downloaders and their delegates, nothing to re-attach.
     }
 
     func attachOffline(contentId: String, view: KinescopePlayerView) {

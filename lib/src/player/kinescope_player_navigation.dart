@@ -19,6 +19,7 @@ typedef SetVolumeCallback = void Function(double volume);
 typedef GetCurrentTimeCallback = Future<Duration> Function();
 typedef GetDurationCallback = Future<Duration> Function();
 typedef GetFullscreenCallback = bool Function();
+typedef ReloadSubtitlesCallback = Future<List<String>> Function();
 
 class ControllerProxy {
   LoadVideoCallback? _loadVideoCallback;
@@ -34,6 +35,21 @@ class ControllerProxy {
   MethodCallback? _enterFullscreenCallback;
   MethodCallback? _exitFullscreenCallback;
   GetFullscreenCallback? _isFullscreenCallback;
+  ReloadSubtitlesCallback? _reloadSubtitlesCallback;
+
+  /// Track titles after the reload; empty where the platform has no reload.
+  Future<List<String>> reloadSubtitles() {
+    final callback = _reloadSubtitlesCallback;
+    if (callback != null) {
+      return callback();
+    }
+    return Future.value(const <String>[]);
+  }
+
+  // ignore: use_setters_to_change_properties
+  void setReloadSubtitlesCallback(ReloadSubtitlesCallback callback) {
+    _reloadSubtitlesCallback = callback;
+  }
 
   void enterFullscreen() {
     final callback = _enterFullscreenCallback;

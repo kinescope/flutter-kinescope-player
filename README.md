@@ -10,7 +10,7 @@ Under the hood there are **three implementations**:
 | Part | Platforms | Engine |
 | ---- | --------- | ------ |
 | **Native** | Android | [`kotlin-kinescope-player` 0.1.23](https://github.com/kinescope/kotlin-kinescope-player) · ExoPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
-| **Native** | iOS | [`ios-kinescope-player` 1.0.5](https://github.com/kinescope/ios-kinescope-player) · AVPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
+| **Native** | iOS | [`ios-kinescope-player` 1.0.7](https://github.com/kinescope/ios-kinescope-player) · AVPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
 | **Embed** | Web | Kinescope iframe / JS API |
 
 ## Key features
@@ -33,7 +33,7 @@ Under the hood there are **three implementations**:
 
 ```yaml
 dependencies:
-  flutter_kinescope_sdk: ^0.2.7
+  flutter_kinescope_sdk: ^0.2.8
 ```
 
 Requirements, platform setup, quick start → [Getting started](doc/getting-started.md).

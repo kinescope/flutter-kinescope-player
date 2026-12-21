@@ -1,6 +1,41 @@
 # Changelog
 
 
+## 0.2.8
+
+iOS player updated to **ios-kinescope-player 1.0.7** (`KinescopeSDK`). Android is unchanged.
+
+### iOS
+
+**KinescopeSDK 1.0.7**
+
+- Fullscreen animates: the video grows from its place and shrinks back, turning a quarter for a landscape video; it is presented over the app's screens, so the Flutter navigation stack stays as it is
+- Subtitle track names in the device language; captions scale with the player and are larger in fullscreen; a malformed subtitle track no longer drops the whole list
+- The next video loaded into the same player stays black until its first frame (no flash of the old picture)
+- Faster start; the FairPlay certificate is fetched once per app run
+- Fixes: no black flash or crash on leaving fullscreen, rotation no longer breaks the fullscreen picture, the "…" buttons stay open while you pick one, the replay button survives fullscreen at the end, controls hide when playback starts from code, the watermark and control gradients follow the player when it is resized
+
+**New in `PlayerParameters` (iOS)**
+
+- `showPoster`: `false` shows no poster at all
+- `showPosterOnVideoChange`: the next video's poster while it loads after `load()`
+- `animateFullscreen`: `false` switches fullscreen without animation
+- `optionsCollapseTimeout`: how long the buttons behind "…" stay open (default 5 s, `Duration.zero` keeps them open)
+- `onCaptionSearchOpened`, `onCaptionSearchClosed`
+
+**New API**
+
+- `KinescopePlayerController.reloadSubtitles()`: loads the subtitle list again without restarting the video, returns track titles (iOS; an empty list on Android and Web)
+
+**Fixes**
+
+- Fullscreen closed after Flutter removed or rebuilt the player: the picture moves to the player now on screen, or playback pauses
+- CocoaPods: the plugin now requires `KinescopeSDK` 1.0.7 or newer. Without the `:git` line in the Podfile, `pod install` stops with a clear version error instead of building the old Trunk version and failing with `Cannot find 'KinescopeApiHelper' in scope`
+
+**Install**
+
+- Swift Package Manager is recommended. With CocoaPods: `pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.7'`
+
 ## 0.2.7
 
 Android player updated to **kotlin-kinescope-player 0.1.23**, iOS player to **ios-kinescope-player 1.0.5** (`KinescopeSDK`). 0.2.6 shipped 0.1.5 and 1.0.3.

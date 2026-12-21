@@ -1,9 +1,9 @@
 Pod::Spec.new do |s|
   s.name             = 'flutter_kinescope_sdk'
-  s.version          = '0.2.7'
+  s.version          = '0.2.8'
   s.summary          = 'Flutter plugin for the Kinescope player.'
   s.description      = <<-DESC
-Native iOS player backed by KinescopeSDK 1.0.5.
+Native iOS player backed by KinescopeSDK 1.0.7.
                        DESC
   s.homepage         = 'https://kinescope.io/'
   s.license          = { :file => '../LICENSE' }
@@ -11,10 +11,13 @@ Native iOS player backed by KinescopeSDK 1.0.5.
   s.source           = { :path => '.' }
   s.source_files = 'flutter_kinescope_sdk/Sources/flutter_kinescope_sdk/**/*.swift'
   s.dependency 'Flutter'
-  # 1.0.5 is published as a git tag, not a CocoaPods Trunk version.
-  # The app Podfile must include:
-  #   pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.5'
-  s.dependency 'KinescopeSDK'
+  # KinescopeSDK 1.0.7 is a git tag, not on CocoaPods Trunk (Trunk has only old
+  # versions and takes no new ones). Swift Package Manager is recommended; with
+  # CocoaPods the app Podfile must include:
+  #   pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.7'
+  # The minimum version makes `pod install` stop with a clear message when the
+  # old Trunk version would be picked instead of failing at compile time.
+  s.dependency 'KinescopeSDK', '>= 1.0.7'
   s.platform = :ios, '15.0'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
   s.swift_version = '5.0'
