@@ -122,7 +122,7 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `allowsBackgroundPlayback` | Keep the sound playing in the background. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
 | `nowPlaying` | Lock Screen and Control Center controls. One player at a time. Needs `audio` in `UIBackgroundModes`. | `false` | — | ✓ | — |
 | `keepScreenOn` | Keep the screen on while the player is on screen, also paused, buffering or before a live broadcast starts. Android keeps the screen on while playing by itself. | `false` | — | ✓ | — |
-| `showPoster` | `false`: no poster at all; black until the picture. | `true` | — | ✓ | — |
+| `showPoster` | The video's poster (preview) before the picture. Off by default: black until the first frame; `true` shows it. | `false` | — | ✓ | — |
 | `showPosterOnVideoChange` | On `load()` of the next video: `true` shows its poster while it loads, `false` keeps black until the first frame. | `false` | — | ✓ | — |
 | `animateFullscreen` | Fullscreen grows from the player's place and shrinks back, turning a landscape video. `false` switches at once. | `true` | — | ✓ | — |
 | `optionsCollapseTimeout` | How long the buttons behind "…" stay open without a tap. `Duration.zero` keeps them open. | 5 s | — | ✓ | — |

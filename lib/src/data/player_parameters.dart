@@ -147,8 +147,9 @@ class PlayerParameters {
   /// iOS only. Without it iOS keeps the screen on only while video is playing.
   final bool? keepScreenOn;
 
-  /// `false`: no poster at all, neither the video's own nor the built-in one;
-  /// the view stays black until the picture. Default is `true`.
+  /// The video's poster (preview image) before the picture. Default is
+  /// `false`: no poster, neither the video's own nor the built-in one; the
+  /// view stays black until the first frame. `true` shows it.
   ///
   /// iOS only (KinescopeSDK 1.0.7+).
   final bool? showPoster;

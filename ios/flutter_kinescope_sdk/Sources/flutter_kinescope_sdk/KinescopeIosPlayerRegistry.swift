@@ -46,8 +46,9 @@ struct KinescopeIosPlayerOptions {
     /// Keep the screen on while the player is on screen, playing or not.
     let keepScreenOn: Bool
     // KinescopeSDK 1.0.7
-    /// `false`: no poster at all, the view stays black until the picture. `nil`: SDK default (`true`).
-    let showsPoster: Bool?
+    /// `true`: the video's poster before the picture. Off by default in the plugin: the view stays black
+    /// until the first frame.
+    let showsPoster: Bool
     /// `true`: the next video's poster while it loads. `nil`: SDK default (black until the first frame).
     let showsPosterOnVideoChange: Bool?
     /// `false`: fullscreen switches without animation. `nil`: SDK default (animated).
@@ -118,7 +119,7 @@ struct KinescopeIosPlayerOptions {
         showsSubtitlesButton = args?["showSubtitlesButton"] as? Bool ?? true
         hidesAttachments = args?["disableFiles"] as? Bool ?? false
         keepScreenOn = args?["keepScreenOn"] as? Bool ?? false
-        showsPoster = args?["showPoster"] as? Bool
+        showsPoster = args?["showPoster"] as? Bool ?? false
         showsPosterOnVideoChange = args?["showPosterOnVideoChange"] as? Bool
         animatesFullscreen = args?["animateFullscreen"] as? Bool
         if let ms = (args?["optionsCollapseTimeoutMs"] as? NSNumber)?.intValue {
@@ -174,9 +175,7 @@ struct KinescopeIosPlayerOptions {
         if let fullscreenOnRotate {
             builder = builder.setFullscreenOnRotate(fullscreenOnRotate)
         }
-        if let showsPoster {
-            builder = builder.setShowsPoster(showsPoster)
-        }
+        builder = builder.setShowsPoster(showsPoster)
         if let showsPosterOnVideoChange {
             builder = builder.setShowsPosterOnVideoChange(showsPosterOnVideoChange)
         }

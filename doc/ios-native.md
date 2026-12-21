@@ -229,7 +229,7 @@ Fullscreen still turns to landscape: its own controller allows landscape, and th
 
 ```dart
 parameters: PlayerParameters(
-  showPoster: false,                       // black until the picture, no poster
+  showPoster: true,                        // the video's poster before the picture (off by default)
   showPosterOnVideoChange: true,           // poster of the next video while it loads after load()
   optionsCollapseTimeout: Duration(seconds: 10),   // Duration.zero: keep the "…" buttons open
   onCaptionSearchOpened: () => hideMyOverlay(),

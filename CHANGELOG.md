@@ -24,7 +24,7 @@ iOS player updated to **ios-kinescope-player 1.0.8** (`KinescopeSDK`). Android i
 
 **New in `PlayerParameters` (iOS)**
 
-- `showPoster`: `false` shows no poster at all
+- `showPoster`: the video's poster (preview) before the picture. **Off by default** in the plugin: the player stays black until the first frame; `showPoster: true` brings the poster back
 - `showPosterOnVideoChange`: the next video's poster while it loads after `load()`
 - `animateFullscreen`: `false` switches fullscreen without animation
 - `optionsCollapseTimeout`: how long the buttons behind "…" stay open (default 5 s, `Duration.zero` keeps them open)
