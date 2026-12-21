@@ -113,7 +113,7 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `keepScreenOn` | Keep the screen on while the player is on screen, also paused, buffering or before a live broadcast starts. Android keeps the screen on while playing by itself. | `false` | — | ✓ | — |
 | `showPoster` | `false`: no poster at all; black until the picture. | `true` | — | ✓ | — |
 | `showPosterOnVideoChange` | On `load()` of the next video: `true` shows its poster while it loads, `false` keeps black until the first frame. | `false` | — | ✓ | — |
-| `animateFullscreen` | Fullscreen grows from the player's place and shrinks back, turning a landscape video. Off by default in the plugin (see ios-native.md). | `false` | — | ✓ | — |
+| `animateFullscreen` | Fullscreen grows from the player's place and shrinks back, turning a landscape video. `false` switches at once. | `true` | — | ✓ | — |
 | `optionsCollapseTimeout` | How long the buttons behind "…" stay open without a tap. `Duration.zero` keeps them open. | 5 s | — | ✓ | — |
 | `onCaptionSearchOpened` / `onCaptionSearchClosed` | Caption search opened / closed over the player (hide your own buttons over the video). | — | — | ✓ | — |
 | `defaultPosterAsset` | Flutter asset in place of the built-in poster. | — | — | ✓ | — |

@@ -50,10 +50,8 @@ struct KinescopeIosPlayerOptions {
     let showsPoster: Bool?
     /// `true`: the next video's poster while it loads. `nil`: SDK default (black until the first frame).
     let showsPosterOnVideoChange: Bool?
-    /// Fullscreen animation of KinescopeSDK 1.0.7 (the picture turns and grows over the page).
-    /// Off by default in the plugin: in a Flutter host the window does not always follow the
-    /// turn, and the player stays sideways in fullscreen and after it. `true` turns it on.
-    let animatesFullscreen: Bool
+    /// `false`: fullscreen switches without animation. `nil`: SDK default (animated).
+    let animatesFullscreen: Bool?
     /// Fold-back delay of the buttons behind "…". `.keepOpen`: never fold back. `nil`: SDK default (5 s).
     let optionsCollapseTimeout: OptionsCollapse?
 
@@ -113,7 +111,7 @@ struct KinescopeIosPlayerOptions {
         keepScreenOn = args?["keepScreenOn"] as? Bool ?? false
         showsPoster = args?["showPoster"] as? Bool
         showsPosterOnVideoChange = args?["showPosterOnVideoChange"] as? Bool
-        animatesFullscreen = args?["animateFullscreen"] as? Bool ?? false
+        animatesFullscreen = args?["animateFullscreen"] as? Bool
         if let ms = (args?["optionsCollapseTimeoutMs"] as? NSNumber)?.intValue {
             optionsCollapseTimeout = ms > 0 ? .after(TimeInterval(ms) / 1000) : .keepOpen
         } else {
@@ -161,7 +159,9 @@ struct KinescopeIosPlayerOptions {
         if let showsPosterOnVideoChange {
             builder = builder.setShowsPosterOnVideoChange(showsPosterOnVideoChange)
         }
-        builder = builder.setAnimatesFullscreen(animatesFullscreen)
+        if let animatesFullscreen {
+            builder = builder.setAnimatesFullscreen(animatesFullscreen)
+        }
         guard controls else {
             // Same as Android: no play/pause, seek bar, time or option buttons.
             // The player is still driven from KinescopePlayerController.

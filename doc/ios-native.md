@@ -166,7 +166,11 @@ if (controller.isFullscreen) { … }
 
 Works with `controls: false` and `showFullscreenButton: false` too. `onEnterFullScreen` / `onExitFullScreen` fire as with the button.
 
-KinescopeSDK 1.0.7 can animate fullscreen: the video grows from its place on the page and shrinks back, turning a quarter for a landscape video. The plugin turns this off by default (`animateFullscreen: false`): in a Flutter app the window did not always turn with the picture, and a landscape video stayed sideways in fullscreen and after leaving it. `animateFullscreen: true` turns it on; check entering and leaving fullscreen with a landscape video on a device. Fullscreen is presented over the app's screens, so the Flutter navigation stack under it stays as it is. If Flutter removed or rebuilt the player while it was in fullscreen, the plugin moves the picture to the player now on screen when fullscreen closes, or pauses.
+KinescopeSDK 1.0.7 animates fullscreen: the video grows from its place on the page and shrinks back; a landscape video opened from a portrait page turns a quarter over the upright page, then the window switches to landscape. `animateFullscreen: false` switches at once.
+
+The turn needs the app's orientation mask to follow the top view controller, as in the KinescopeSDK example app: fullscreen is presented over full screen, and only the app mask lets it change the orientation. `FlutterAppDelegate` has no `application(_:supportedInterfaceOrientationsFor:)`, so the plugin adds one on start that returns the top controller's orientations within the ones in `Info.plist`. Outside fullscreen the top controller is the Flutter view controller, so `SystemChrome.setPreferredOrientations` keeps working. If your `AppDelegate` already implements that method, the plugin leaves it alone: return the top view controller's mask from it, or the landscape turn stays sideways.
+
+`Info.plist` must allow landscape (`UIInterfaceOrientationLandscapeLeft` / `Right`) for landscape fullscreen. Fullscreen is presented over the app's screens, so the Flutter navigation stack under it stays as it is. If Flutter removed or rebuilt the player while it was in fullscreen, the plugin moves the picture to the player now on screen when fullscreen closes, or pauses.
 
 ### Poster, "…" buttons, subtitles, caption search (1.0.7)
 

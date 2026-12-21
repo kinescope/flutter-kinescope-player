@@ -2,6 +2,7 @@ import AVFoundation
 import Flutter
 import KinescopeSDK
 import Metal
+import ObjectiveC
 import UIKit
 
 public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
@@ -63,6 +64,7 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         }
         instance.applySdkConfig()
         instance.startFullscreenPolling()
+        KinescopeOrientationBridge.install()
     }
 
     private var playerEventSink: FlutterEventSink?
@@ -614,4 +616,82 @@ enum KinescopeIosWarmup {
             _ = MTLCreateSystemDefaultDevice()
         }
     }
+}
+
+/// KinescopeSDK presents fullscreen with `.overFullScreen` and drives rotation from its
+/// fullscreen controller: the landscape turn animation keeps the window upright while the
+/// picture turns, then asks for landscape. UIKit lets a controller presented over full screen
+/// decide the orientation only through the app mask, so the SDK example returns the top
+/// controller's mask from `application(_:supportedInterfaceOrientationsFor:)`.
+/// `FlutterAppDelegate` does not, so the window stayed upright and the video sideways.
+/// The plugin adds that method to the app delegate when the app has none of its own.
+enum KinescopeOrientationBridge {
+    private static var installed = false
+
+    static func install() {
+        guard !installed, let delegate = UIApplication.shared.delegate,
+              let delegateClass = object_getClass(delegate) else {
+            return
+        }
+        installed = true
+        let selector = #selector(UIApplicationDelegate.application(_:supportedInterfaceOrientationsFor:))
+        // The app decides itself: it should return the top controller's mask, see doc/ios-native.md.
+        guard !delegate.responds(to: selector) else {
+            return
+        }
+        let block: @convention(block) (AnyObject, UIApplication, UIWindow?) -> UInt = { _, _, window in
+            mask(for: window).rawValue
+        }
+        guard class_addMethod(delegateClass, selector, imp_implementationWithBlock(block), "Q@:@@") else {
+            return
+        }
+        // UIApplication reads which optional methods its delegate has when the delegate is set.
+        UIApplication.shared.delegate = delegate
+    }
+
+    /// The top controller's orientations within the ones the app declares in Info.plist.
+    /// Outside fullscreen that is the Flutter view controller, so `SystemChrome`
+    /// preferred orientations keep working.
+    static func mask(for window: UIWindow?) -> UIInterfaceOrientationMask {
+        let declared = declaredMask
+        guard let root = window?.rootViewController else {
+            return declared
+        }
+        let mask = topViewController(from: root).supportedInterfaceOrientations.intersection(declared)
+        return mask.isEmpty ? declared : mask
+    }
+
+    private static func topViewController(from controller: UIViewController) -> UIViewController {
+        if let presented = controller.presentedViewController,
+           !presented.isBeingDismissed,
+           !(presented is UIAlertController) {
+            return topViewController(from: presented)
+        }
+        if let navigation = controller as? UINavigationController, let visible = navigation.visibleViewController {
+            return topViewController(from: visible)
+        }
+        if let tab = controller as? UITabBarController, let selected = tab.selectedViewController {
+            return topViewController(from: selected)
+        }
+        return controller
+    }
+
+    private static let declaredMask: UIInterfaceOrientationMask = {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let names = (pad ? info["UISupportedInterfaceOrientations~ipad"] as? [String] : nil)
+            ?? info["UISupportedInterfaceOrientations"] as? [String]
+            ?? []
+        var mask: UIInterfaceOrientationMask = []
+        for name in names {
+            switch name {
+            case "UIInterfaceOrientationPortrait": mask.insert(.portrait)
+            case "UIInterfaceOrientationPortraitUpsideDown": mask.insert(.portraitUpsideDown)
+            case "UIInterfaceOrientationLandscapeLeft": mask.insert(.landscapeLeft)
+            case "UIInterfaceOrientationLandscapeRight": mask.insert(.landscapeRight)
+            default: break
+            }
+        }
+        return mask.isEmpty ? .allButUpsideDown : mask
+    }()
 }

@@ -161,13 +161,11 @@ class PlayerParameters {
   final bool? showPosterOnVideoChange;
 
   /// Animate fullscreen: the video grows from its place on the page and
-  /// shrinks back, turning a quarter for a landscape video.
+  /// shrinks back, turning a quarter for a landscape video. Default is `true`;
+  /// `false` switches at once.
   ///
-  /// Default is `false` in the plugin (KinescopeSDK itself animates by
-  /// default): in a Flutter app the window does not always turn with the
-  /// picture, and a landscape video stayed sideways in fullscreen and after it.
-  ///
-  /// iOS only (KinescopeSDK 1.0.7+).
+  /// iOS only (KinescopeSDK 1.0.7+). The turn needs the app orientation mask
+  /// to follow the top controller; the plugin sets that up, see `doc/ios-native.md`.
   final bool? animateFullscreen;
 
   /// How long the buttons opened with "…" stay open without a tap before they
