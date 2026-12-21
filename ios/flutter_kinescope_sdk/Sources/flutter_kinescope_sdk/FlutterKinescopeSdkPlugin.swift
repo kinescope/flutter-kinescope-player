@@ -525,6 +525,10 @@ final class KinescopeIosOfflineSession: KinescopeVideoPlayerDelegate {
         pinQuality()
     }
 
+    func playerDidExitFullscreen() {
+        kinescopeStraightenInlineView(playerView)
+    }
+
     /// Same as Android offline playback: keep the downloaded rendition and show it on the gear.
     private func pinQuality() {
         guard !didPinQuality, let qualityName else {

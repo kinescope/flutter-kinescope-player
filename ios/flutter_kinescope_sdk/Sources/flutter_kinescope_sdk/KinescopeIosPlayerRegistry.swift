@@ -464,6 +464,10 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         }
     }
 
+    func playerDidExitFullscreen() {
+        kinescopeStraightenInlineView(playerView)
+    }
+
     func playerDidOpenCaptionSearch() {
         emit(["playerId": id, "type": "captionSearch", "open": true])
     }
@@ -600,5 +604,28 @@ enum KinescopeScreenAwake {
             return
         }
         UIApplication.shared.isIdleTimerDisabled = appValue
+    }
+}
+
+/// KinescopeSDK 1.0.7 moves the same player view into fullscreen and turns a landscape
+/// video with a rotation transform. When the inline place it returns to is not where the
+/// SDK expects it (a Flutter platform view after the page relaid out), the view comes back
+/// still turned and sized for landscape. Put it back upright and fill the platform view.
+func kinescopeStraightenInlineView(_ view: UIView?) {
+    DispatchQueue.main.async {
+        guard let view, let container = view.superview else {
+            return
+        }
+        UIView.performWithoutAnimation {
+            if view.transform != .identity {
+                view.transform = .identity
+            }
+            view.translatesAutoresizingMaskIntoConstraints = true
+            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            if view.frame != container.bounds {
+                view.frame = container.bounds
+            }
+            view.layoutIfNeeded()
+        }
     }
 }

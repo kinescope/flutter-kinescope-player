@@ -30,6 +30,7 @@ iOS player updated to **ios-kinescope-player 1.0.7** (`KinescopeSDK`). Android i
 **Fixes**
 
 - Fullscreen closed after Flutter removed or rebuilt the player: the picture moves to the player now on screen, or playback pauses
+- Leaving fullscreen with a landscape video left the inline player turned a quarter and sized for landscape (KinescopeSDK 1.0.7 returns the view with its rotation when the Flutter page relaid out meanwhile). The plugin puts it back upright and fills the platform view
 - CocoaPods: the plugin now requires `KinescopeSDK` 1.0.7 or newer. Without the `:git` line in the Podfile, `pod install` stops with a clear version error instead of building the old Trunk version and failing with `Cannot find 'KinescopeApiHelper' in scope`
 
 **Install**
