@@ -15,7 +15,7 @@
 import 'package:flutter_kinescope_sdk/src/data/player_parameters.dart';
 import 'package:flutter_kinescope_sdk/src/platform/kinescope_player_options.dart';
 
-/// Options for the iOS native player (KinescopeSDK 1.0.4).
+/// Options for the iOS native player (KinescopeSDK 1.0.8).
 ///
 /// The shared native map plus the web embed parameters KinescopeSDK 1.0.4
 /// supports natively. Kept apart from [kinescopePlayerOptionsMap] so the
@@ -58,6 +58,22 @@ Map<String, dynamic> kinescopeIosPlayerOptionsMap(PlayerParameters parameters) {
   putBool('showSubtitlesButton', parameters.showSubtitlesButton);
   putBool('disableFiles', parameters.disableFiles);
   putBool('keepScreenOn', parameters.keepScreenOn);
+  putBool('showPoster', parameters.showPoster);
+  putBool('showPosterOnVideoChange', parameters.showPosterOnVideoChange);
+  putBool('animateFullscreen', parameters.animateFullscreen);
+  final collapse = parameters.optionsCollapseTimeout;
+  if (collapse != null) {
+    options['optionsCollapseTimeoutMs'] = collapse.inMilliseconds;
+  }
+  final controlsHide = parameters.controlsHideTimeout;
+  if (controlsHide != null) {
+    options['controlsHideTimeoutMs'] = controlsHide.inMilliseconds;
+  }
+  putBool('keyboardShortcuts', parameters.keyboardShortcuts);
+  final maxVideoHeight = parameters.maxVideoHeight;
+  if (maxVideoHeight != null && maxVideoHeight > 0) {
+    options['maxVideoHeight'] = maxVideoHeight;
+  }
   putString('defaultPosterAsset', parameters.defaultPosterAsset);
   putString('liveAwaitingCoverAsset', parameters.liveAwaitingCoverAsset);
 

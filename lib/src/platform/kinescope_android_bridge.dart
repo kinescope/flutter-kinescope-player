@@ -62,6 +62,23 @@ class KinescopeAndroidBridge {
     return _methodChannel.invokeMethod<void>('hidePlayerView', playerId);
   }
 
+  Future<Object?> invokePlayer(
+    String method,
+    int playerId,
+    Map<String, Object?> arguments,
+  ) {
+    return _methodChannel.invokeMethod<Object?>(method, {
+      ...arguments,
+      'playerId': playerId,
+    });
+  }
+
+  Future<List<String>> reloadSubtitles(int playerId) async {
+    final titles =
+        await _methodChannel.invokeListMethod<String>('reloadSubtitles', playerId);
+    return titles ?? const <String>[];
+  }
+
   Future<void> enterFullscreen(int playerId) {
     return _methodChannel.invokeMethod<void>('enterFullscreen', playerId);
   }

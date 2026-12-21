@@ -80,7 +80,9 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       ..setUnuteCallback(_proxyUnmute)
       ..setEnterFullscreenCallback(_proxyEnterFullscreen)
       ..setExitFullscreenCallback(_proxyExitFullscreen)
-      ..setIsFullscreenCallback(() => _isFullscreen);
+      ..setIsFullscreenCallback(() => _isFullscreen)
+      ..setReloadSubtitlesCallback(_proxyReloadSubtitles)
+      ..setNativeCallCallback(_proxyNativeCall);
 
     await _bridge.loadVideo(playerId, widget.controller.videoId);
   }
@@ -99,13 +101,11 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       }
       parameters.onEnterFullScreen?.call();
       setState(() => _isFullscreen = true);
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     } else if (call.method == 'onExitFullscreen') {
       if (!mounted) {
         return;
       }
       setState(() => _isFullscreen = false);
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       parameters.onExitFullScreen?.call();
     }
   }
@@ -121,6 +121,16 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       final status = statusFromAndroidEvent(event['status'] as String?);
       if (status != null && !widget.controller.statusController.isClosed) {
         widget.controller.statusController.add(status);
+      }
+      return;
+    }
+
+    if (type == 'captionSearch') {
+      final parameters = widget.controller.parameters;
+      if (event['open'] == true) {
+        parameters.onCaptionSearchOpened?.call();
+      } else {
+        parameters.onCaptionSearchClosed?.call();
       }
       return;
     }
@@ -205,6 +215,25 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
     _bridge.mute(playerId);
   }
 
+  Future<Object?> _proxyNativeCall(
+    String method,
+    Map<String, Object?> arguments,
+  ) {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return Future.value();
+    }
+    return _bridge.invokePlayer(method, playerId, arguments);
+  }
+
+  Future<List<String>> _proxyReloadSubtitles() {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return Future.value(const <String>[]);
+    }
+    return _bridge.reloadSubtitles(playerId);
+  }
+
   void _proxyEnterFullscreen() {
     final playerId = _playerId;
     if (playerId == null) {
@@ -247,14 +276,10 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
 
   Future<void> _resetFullscreenFlag() async {
     _isFullscreen = false;
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
   Future<void> _preparePlatformViewPop() async {
-    if (_isFullscreen) {
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      _isFullscreen = false;
-    }
+    _isFullscreen = false;
     final playerId = _playerId;
     if (playerId != null) {
       await Future.wait([
@@ -266,9 +291,6 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
 
   @override
   void dispose() {
-    if (_isFullscreen) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    }
     _playerEventsSubscription?.cancel();
     _methodChannel.setMethodCallHandler(null);
     final playerId = _playerId;

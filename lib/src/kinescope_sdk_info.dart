@@ -18,7 +18,7 @@ import 'package:flutter/services.dart';
 /// Versions of the plugin and of the native player under it.
 abstract final class KinescopeSdkInfo {
   /// `flutter_kinescope_sdk` version. Keep in sync with `pubspec.yaml`.
-  static const pluginVersion = '0.2.7';
+  static const pluginVersion = '0.2.8';
 
   static const _methodChannel = MethodChannel('flutter_kinescope_sdk');
 

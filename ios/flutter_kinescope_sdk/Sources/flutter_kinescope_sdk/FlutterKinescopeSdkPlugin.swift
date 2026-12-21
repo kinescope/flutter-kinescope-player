@@ -2,6 +2,7 @@ import AVFoundation
 import Flutter
 import KinescopeSDK
 import Metal
+import ObjectiveC
 import UIKit
 
 public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
@@ -13,6 +14,7 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     private var fullscreenStates: [Int: Bool] = [:]
     private var offlineSessions: [String: KinescopeIosOfflineSession] = [:]
     private var offlineFullscreen: [String: Bool] = [:]
+    private var homeIndicatorHidden = false
     private var apiKey: String?
     private var referer = "https://kinescope.io/"
     private var endpoint = "https://kinescope.io/"
@@ -21,6 +23,10 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     private var appliedReferer: String?
     private var appliedEndpoint: String?
     private var appliedUserAgent: String?
+
+    public static func supportedInterfaceOrientations(for window: UIWindow?) -> UIInterfaceOrientationMask {
+        KinescopeOrientationBridge.mask(for: window)
+    }
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         let instance = FlutterKinescopeSdkPlugin()
@@ -63,6 +69,7 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         }
         instance.applySdkConfig()
         instance.startFullscreenPolling()
+        KinescopeOrientationBridge.install()
     }
 
     private var playerEventSink: FlutterEventSink?
@@ -116,6 +123,23 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         case "warmUp":
             KinescopeIosWarmup.start()
             result(nil)
+        case "reloadSubtitles":
+            guard let session = session(for: call.arguments) else {
+                result([String]())
+                return
+            }
+            session.reloadSubtitles { outcome in
+                DispatchQueue.main.async {
+                    switch outcome {
+                    case .success(let titles):
+                        result(titles)
+                    case .failure(let error):
+                        result(FlutterError(code: "SUBTITLES_FAILED",
+                                            message: String(describing: error),
+                                            details: nil))
+                    }
+                }
+            }
         case "enterFullscreen":
             if let playerId = playerId(from: call.arguments) {
                 registry.session(playerId)?.enterFullscreen()
@@ -166,6 +190,50 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             result(nil)
         case "mute":
             session(for: call.arguments)?.mute()
+            result(nil)
+        case "setPlaybackRate":
+            let args = call.arguments as? [String: Any]
+            if let rate = (args?["rate"] as? NSNumber)?.floatValue {
+                session(for: args?["playerId"])?.setPlaybackRate(rate)
+            }
+            result(nil)
+        case "getPlaybackRate":
+            let args = call.arguments as? [String: Any]
+            result(Double(session(for: args?["playerId"])?.playbackRate ?? 1))
+        case "getQualities":
+            let args = call.arguments as? [String: Any]
+            result(session(for: args?["playerId"])?.qualities ?? [])
+        case "getQuality":
+            let args = call.arguments as? [String: Any]
+            result(session(for: args?["playerId"])?.quality)
+        case "setQuality":
+            let args = call.arguments as? [String: Any]
+            if let name = args?["name"] as? String {
+                session(for: args?["playerId"])?.selectQuality(name)
+            }
+            result(nil)
+        case "getAudioTracks":
+            let args = call.arguments as? [String: Any]
+            result(session(for: args?["playerId"])?.audioTracks ?? [])
+        case "setAudioTrack":
+            let args = call.arguments as? [String: Any]
+            if let index = (args?["index"] as? NSNumber)?.intValue {
+                session(for: args?["playerId"])?.selectAudioTrack(at: index)
+            }
+            result(nil)
+        case "getSubtitles":
+            let args = call.arguments as? [String: Any]
+            result(session(for: args?["playerId"])?.subtitles ?? [])
+        case "getSelectedSubtitle":
+            let args = call.arguments as? [String: Any]
+            result(session(for: args?["playerId"])?.selectedSubtitle)
+        case "enableSubtitles":
+            let args = call.arguments as? [String: Any]
+            session(for: args?["playerId"])?.enableSubtitles(args?["track"] as? String)
+            result(nil)
+        case "disableSubtitles":
+            let args = call.arguments as? [String: Any]
+            session(for: args?["playerId"])?.disableSubtitles()
             result(nil)
         case "unmute":
             session(for: call.arguments)?.unmute()
@@ -294,7 +362,6 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         Kinescope.shared.setConfig(
             KinescopeConfig(endpoint: endpoint, referer: referer, apiKey: apiKey, userAgent: userAgent)
         )
-        // 1.0.5: setConfig keeps the downloaders and their delegates, nothing to re-attach.
     }
 
     func attachOffline(contentId: String, view: KinescopePlayerView) {
@@ -363,6 +430,17 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             )
         }
         offlineFullscreen = offlineFullscreen.filter { liveOffline.contains($0.key) }
+
+        let anyFullscreen = fullscreenStates.values.contains(true) || offlineFullscreen.values.contains(true)
+        if anyFullscreen != homeIndicatorHidden {
+            homeIndicatorHidden = anyFullscreen
+            Self.setFlutterHomeIndicatorHidden(anyFullscreen)
+        }
+    }
+
+    private static func setFlutterHomeIndicatorHidden(_ hidden: Bool) {
+        let name = hidden ? "FlutterViewControllerHideHomeIndicator" : "FlutterViewControllerShowHomeIndicator"
+        NotificationCenter.default.post(name: Notification.Name(name), object: nil)
     }
 }
 
@@ -402,6 +480,12 @@ final class KinescopeIosPlayerPlatformView: NSObject, FlutterPlatformView {
         let created = KinescopePlayerView()
         created.frame = frame
         created.setLayout(with: options?.viewConfiguration ?? .default)
+        if let keyboardShortcuts = options?.keyboardShortcuts {
+            created.keyboardShortcutsEnabled = keyboardShortcuts
+        }
+        if let showsPlaybackRateSetting = options?.showsPlaybackRateSetting {
+            created.showsPlaybackRateSetting = showsPlaybackRateSetting
+        }
         playerView = created
         super.init()
         playerView.backgroundColor = options?.transparentBackground == true ? .clear : .black
@@ -508,6 +592,10 @@ final class KinescopeIosOfflineSession: KinescopeVideoPlayerDelegate {
         pinQuality()
     }
 
+    func playerDidExitFullscreen() {
+        kinescopeStraightenInlineView(playerView)
+    }
+
     /// Same as Android offline playback: keep the downloaded rendition and show it on the gear.
     private func pinQuality() {
         guard !didPinQuality, let qualityName else {
@@ -593,4 +681,81 @@ enum KinescopeIosWarmup {
             _ = MTLCreateSystemDefaultDevice()
         }
     }
+}
+
+enum KinescopeOrientationBridge {
+    private static var installed = false
+
+    static func install() {
+        guard !installed, let delegate = UIApplication.shared.delegate,
+              let delegateClass = object_getClass(delegate) else {
+            return
+        }
+        installed = true
+        let selector = #selector(UIApplicationDelegate.application(_:supportedInterfaceOrientationsFor:))
+        guard !delegate.responds(to: selector) else {
+            kinescopeDebugLog("orientation: app delegate \(delegateClass) has its own supportedInterfaceOrientationsFor")
+            return
+        }
+        let block: @convention(block) (AnyObject, UIApplication, UIWindow?) -> UInt = { _, _, window in
+            KinescopeOrientationBridge.mask(for: window).rawValue
+        }
+        guard class_addMethod(delegateClass, selector, imp_implementationWithBlock(block), "Q@:@@") else {
+            kinescopeDebugLog("orientation: could not add supportedInterfaceOrientationsFor to \(delegateClass)")
+            return
+        }
+        UIApplication.shared.delegate = delegate
+        kinescopeDebugLog("orientation: added supportedInterfaceOrientationsFor to \(delegateClass)")
+    }
+
+    static func mask(for window: UIWindow?) -> UIInterfaceOrientationMask {
+        let declared = declaredMask
+        guard let root = window?.rootViewController else {
+            return declared
+        }
+        let top = topViewController(from: root)
+        let mask = top.supportedInterfaceOrientations.intersection(declared)
+        kinescopeDebugLog("orientation: mask \(mask.rawValue) from \(type(of: top)), Info.plist \(declared.rawValue)")
+        return mask.isEmpty ? declared : mask
+    }
+
+    private static func topViewController(from controller: UIViewController) -> UIViewController {
+        if let presented = controller.presentedViewController,
+           !presented.isBeingDismissed,
+           !(presented is UIAlertController) {
+            return topViewController(from: presented)
+        }
+        if let navigation = controller as? UINavigationController, let visible = navigation.visibleViewController {
+            return topViewController(from: visible)
+        }
+        if let tab = controller as? UITabBarController, let selected = tab.selectedViewController {
+            return topViewController(from: selected)
+        }
+        return controller
+    }
+
+    private static let declaredMask: UIInterfaceOrientationMask = {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let names = (pad ? info["UISupportedInterfaceOrientations~ipad"] as? [String] : nil)
+            ?? info["UISupportedInterfaceOrientations"] as? [String]
+            ?? []
+        var mask: UIInterfaceOrientationMask = []
+        for name in names {
+            switch name {
+            case "UIInterfaceOrientationPortrait": mask.insert(.portrait)
+            case "UIInterfaceOrientationPortraitUpsideDown": mask.insert(.portraitUpsideDown)
+            case "UIInterfaceOrientationLandscapeLeft": mask.insert(.landscapeLeft)
+            case "UIInterfaceOrientationLandscapeRight": mask.insert(.landscapeRight)
+            default: break
+            }
+        }
+        return mask.isEmpty ? .allButUpsideDown : mask
+    }()
+}
+
+func kinescopeDebugLog(_ message: @autoclosure () -> String) {
+    #if DEBUG
+    NSLog("[KinescopeFlutter] %@", message())
+    #endif
 }

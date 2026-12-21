@@ -1,6 +1,6 @@
 # iOS — native player
 
-Native side of the SDK: [`ios-kinescope-player` **1.0.5**](https://github.com/kinescope/ios-kinescope-player) (`KinescopeSDK`) via a `UiKitView`.
+Native side of the SDK: [`ios-kinescope-player` **1.0.8**](https://github.com/kinescope/ios-kinescope-player) (`KinescopeSDK`) via a `UiKitView`.
 
 ← [Home](../README.md) · [Android (native)](android-native.md) · [Web (embed)](embed-webview.md) · [Shared API](api.md)
 
@@ -31,7 +31,7 @@ Deployment target is **iOS 15**. The plugin supports both Swift Package Manager 
 | | Swift Package Manager (recommended) | CocoaPods |
 | --- | --- | --- |
 | What you do | Nothing beyond enabling SPM | Add one line to `ios/Podfile` |
-| How `KinescopeSDK` 1.0.5 arrives | Flutter resolves it from git | From git via the `:git` / `:tag` line below |
+| How `KinescopeSDK` 1.0.8 arrives | Flutter resolves it from git | From git via the `:git` / `:tag` line below |
 
 ### Swift Package Manager (recommended)
 
@@ -41,11 +41,11 @@ If your Flutter version has SPM on by default, there is nothing to do. Otherwise
 flutter config --enable-swift-package-manager
 ```
 
-Flutter then picks up the plugin's `Package.swift`, and `KinescopeSDK` **1.0.5** is resolved from git with no Podfile changes.
+Flutter then picks up the plugin's `Package.swift`, and `KinescopeSDK` **1.0.8** is resolved from git with no Podfile changes.
 
 ### CocoaPods
 
-> **Required.** `KinescopeSDK` is not published to CocoaPods Trunk (Trunk stops accepting new releases on December 2, 2026). `pod install` **fails** with `Unable to find a specification for 'KinescopeSDK'` until you add the line below.
+> **Required.** CocoaPods Trunk has only old `KinescopeSDK` versions and takes no new ones. Without the line below `pod install` stops with a version error (the plugin needs `KinescopeSDK` 1.0.8 or newer). Swift Package Manager needs no extra line.
 
 In `ios/Podfile`, inside the existing `target 'Runner' do` block, keep what Flutter generated and add the `pod 'KinescopeSDK'` line:
 
@@ -58,7 +58,7 @@ target 'Runner' do
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 
   # Required by flutter_kinescope_sdk: KinescopeSDK is not on CocoaPods Trunk.
-  pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.5'
+  pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.8'
 end
 
 post_install do |installer|
@@ -79,7 +79,9 @@ When you upgrade `flutter_kinescope_sdk`, check the changelog: if the bundled `K
 
 ### Picture-in-Picture
 
-Add background audio to the app `Info.plist` so the system PiP session can continue:
+The PiP button is in the player's "…" menu when the device supports PiP. iOS starts PiP only when the app's audio session has the `playback` category, and keeps it going in the background only with background audio. Without both the button does nothing.
+
+1. Background audio in the app `Info.plist`:
 
 ```xml
 <key>UIBackgroundModes</key>
@@ -88,7 +90,23 @@ Add background audio to the app `Info.plist` so the system PiP session can conti
 </array>
 ```
 
-The example app already has this key.
+2. The `playback` audio session, set once at launch in `ios/Runner/AppDelegate.swift`, as the KinescopeSDK example does:
+
+```swift
+import AVFoundation
+
+override func application(
+  _ application: UIApplication,
+  didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+) -> Bool {
+  DispatchQueue.global(qos: .userInitiated).async {
+    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+  }
+  return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+}
+```
+
+`allowsBackgroundPlayback: true` or `nowPlaying: true` also switch the session to `playback`, so PiP works with them without step 2. The example app does both steps.
 
 ### API key
 
@@ -143,6 +161,13 @@ Native player applies:
 | `disableFiles` | `disableOptions(_:)` with `.attachments` |
 | `accentColor` | timeline `setActiveColor(_:)` and overlay `setPlayBackgroundColor(_:)` |
 | `keepScreenOn` | `UIApplication.shared.isIdleTimerDisabled` while the player is on screen |
+| `showPoster`, `showPosterOnVideoChange`, `animateFullscreen` | `setShowsPoster(_:)`, `setShowsPosterOnVideoChange(_:)`, `setAnimatesFullscreen(_:)` on the layout (1.0.7) |
+| `optionsCollapseTimeout` | `setOptionsCollapseTimeout(_:)` on the control panel (1.0.7); `Duration.zero` → `nil` |
+| `controlsHideTimeout` | `setHideOnPlayTimeout(_:)` on the control panel; `Duration.zero` → `nil` |
+| `keyboardShortcuts` | `KinescopePlayerView.keyboardShortcutsEnabled` |
+| `speedbtn` | `KinescopePlayerView.showsPlaybackRateSetting`: `false` hides the speed row in settings |
+| `maxVideoHeight` | `setMaximumVideoHeight(_:)` after load |
+| `onCaptionSearchOpened` / `onCaptionSearchClosed` | `playerDidOpenCaptionSearch()` / `playerDidCloseCaptionSearch()` (1.0.7) |
 | `showSeekBar`, `showTime` | `setShowsTimeline(_:)`, `setShowsTimeIndicator(_:)` on the control panel |
 | `defaultPosterAsset`, `liveAwaitingCoverAsset` | `setDefaultPoster(_:)`, `setLiveAwaitingCover(_:)` from a Flutter asset |
 | `onEnterFullScreen` / `onExitFullScreen` | native fullscreen |
@@ -163,7 +188,96 @@ if (controller.isFullscreen) { … }
 
 Works with `controls: false` and `showFullscreenButton: false` too. `onEnterFullScreen` / `onExitFullScreen` fire as with the button.
 
-Not applied on iOS: `speedbtn` (speed lives inside the settings menu in KinescopeSDK and cannot be hidden on its own). See [api.md](api.md).
+KinescopeSDK 1.0.7 animates fullscreen: the video grows from its place on the page and shrinks back; a landscape video opened from a portrait page turns a quarter over the upright page, then the window switches to landscape. `animateFullscreen: false` switches at once.
+
+The turn needs the app's orientation mask to follow the top view controller, as in the KinescopeSDK example app: fullscreen is presented over full screen, and only the app mask lets it change the orientation. `FlutterAppDelegate` has no `application(_:supportedInterfaceOrientationsFor:)`. Add it to `ios/Runner/AppDelegate.swift`:
+
+```swift
+import flutter_kinescope_sdk
+
+// inside class AppDelegate: FlutterAppDelegate
+override func application(
+  _ application: UIApplication,
+  supportedInterfaceOrientationsFor window: UIWindow?
+) -> UIInterfaceOrientationMask {
+  return FlutterKinescopeSdkPlugin.supportedInterfaceOrientations(for: window)
+}
+```
+
+It returns the top view controller's orientations within the ones in `Info.plist`. Outside fullscreen the top controller is the Flutter view controller, so `SystemChrome.setPreferredOrientations` keeps working. Without it a landscape video turns over the page but the window stays upright, and the video is sideways in fullscreen and after it. If the app has no such method, the plugin also tries to add one at start, but adding it in `AppDelegate` is the reliable way.
+
+`Info.plist` must allow landscape (`UIInterfaceOrientationLandscapeLeft` / `Right`) for landscape fullscreen.
+
+In `Info.plist`, `UIViewControllerBasedStatusBarAppearance` must be `true` (or absent): the KinescopeSDK fullscreen controller hides the status bar itself. Older Flutter templates set it to `false`; then the status bar is left to the old `UIApplication` API, which is a no-op on iOS 27, and it flashes on and off in fullscreen and during the turn.
+
+```xml
+<key>UIViewControllerBasedStatusBarAppearance</key>
+<true/>
+```
+
+Keep the Flutter screens portrait, as the KinescopeSDK example does with its screens:
+
+```dart
+if (defaultTargetPlatform == TargetPlatform.iOS) {
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+}
+```
+
+Fullscreen still turns to landscape: its own controller allows landscape, and the `AppDelegate` method above lets it decide. If the Flutter page itself may rotate, turning the phone rotates the page with a small player instead of opening fullscreen, and fullscreen does not close when the phone turns back upright. With the screen-rotation lock on the phone everything looks right, which hides the problem. Fullscreen is presented over the app's screens, so the Flutter navigation stack under it stays as it is. If Flutter removed or rebuilt the player while it was in fullscreen, the plugin moves the picture to the player now on screen when fullscreen closes, or pauses.
+
+### Poster, "…" buttons, subtitles, caption search (1.0.7)
+
+```dart
+parameters: PlayerParameters(
+  showPoster: true,                        // the video's poster before the picture (off by default)
+  showPosterOnVideoChange: true,           // poster of the next video while it loads after load()
+  optionsCollapseTimeout: Duration(seconds: 10),   // Duration.zero: keep the "…" buttons open
+  onCaptionSearchOpened: () => hideMyOverlay(),
+  onCaptionSearchClosed: () => showMyOverlay(),
+),
+```
+
+`controller.reloadSubtitles()` loads the subtitle list again without restarting the video, for example after subtitles were added in Kinescope, and returns the track titles. Track names are in the device language; captions scale with the player and are larger in fullscreen.
+
+### Controls, speed, quality, audio and subtitle tracks
+
+```dart
+parameters: PlayerParameters(
+  controlsHideTimeout: Duration(seconds: 6),   // Duration.zero: controls stay until a tap
+  speedbtn: false,                             // no speed row in settings
+  maxVideoHeight: 720,                         // automatic quality up to 720p
+  keyboardShortcuts: false,                    // no space / arrows from a hardware keyboard
+),
+```
+
+From code, on iOS (Android and Web do nothing and return empty values):
+
+```dart
+controller.setPlaybackRate(1.5);
+final rate = await controller.getPlaybackRate();
+
+final qualities = await controller.getQualities();   // [auto, 1080p, 720p, …, audio]
+controller.setQuality('720p');                         // or 'auto', 'audio'
+final quality = await controller.getQuality();
+
+final audio = await controller.getAudioTracks();       // empty with a single track
+controller.setAudioTrack(1);
+
+final subtitles = await controller.getSubtitles();
+controller.enableSubtitles('en');                     // title or language code; null: first track
+final current = await controller.getSelectedSubtitle();
+controller.disableSubtitles();
+```
+
+| Flutter | KinescopeSDK |
+| ------- | ------------ |
+| `setPlaybackRate` / `getPlaybackRate` | `setSpeed(_:)` / `playbackSpeed` |
+| `getQualities` / `getQuality` / `setQuality` | `availableQualities` / `selectedQuality` / `selectQuality(named:)` |
+| `getAudioTracks` / `setAudioTrack` | `audioTracks` / `selectAudioTrack(at:)` |
+| `getSubtitles` / `getSelectedSubtitle` | `subtitleTitles` / `selectedSubtitleTitle` |
+| `enableSubtitles` / `disableSubtitles` | `enableSubtitles(_:)` / `disableSubtitles()` |
+
+Qualities and subtitle tracks are known once the video has loaded: ask after the `ready` / `playing` status.
 
 ### Background playback and Lock Screen
 
@@ -260,7 +374,7 @@ parameters: const PlayerParameters(
 
 ---
 
-## Native UI (1.0.5)
+## Native UI (1.0.7)
 
 Chrome is drawn by `KinescopeSDK`, not a Flutter overlay.
 

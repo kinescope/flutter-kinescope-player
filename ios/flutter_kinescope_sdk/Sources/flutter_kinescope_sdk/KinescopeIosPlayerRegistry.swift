@@ -45,6 +45,19 @@ struct KinescopeIosPlayerOptions {
     let hidesAttachments: Bool
     /// Keep the screen on while the player is on screen, playing or not.
     let keepScreenOn: Bool
+    let showsPoster: Bool
+    let showsPosterOnVideoChange: Bool?
+    let animatesFullscreen: Bool?
+    let optionsCollapseTimeout: OptionsCollapse?
+    let controlsHideTimeout: OptionsCollapse?
+    let keyboardShortcuts: Bool?
+    let showsPlaybackRateSetting: Bool?
+    let maxVideoHeight: CGFloat?
+
+    enum OptionsCollapse {
+        case after(TimeInterval)
+        case keepOpen
+    }
 
     init(args: [String: Any]?) {
         autoplay = args?["autoplay"] as? Bool ?? false
@@ -95,6 +108,26 @@ struct KinescopeIosPlayerOptions {
         showsSubtitlesButton = args?["showSubtitlesButton"] as? Bool ?? true
         hidesAttachments = args?["disableFiles"] as? Bool ?? false
         keepScreenOn = args?["keepScreenOn"] as? Bool ?? false
+        showsPoster = args?["showPoster"] as? Bool ?? false
+        showsPosterOnVideoChange = args?["showPosterOnVideoChange"] as? Bool
+        animatesFullscreen = args?["animateFullscreen"] as? Bool
+        if let ms = (args?["optionsCollapseTimeoutMs"] as? NSNumber)?.intValue {
+            optionsCollapseTimeout = ms > 0 ? .after(TimeInterval(ms) / 1000) : .keepOpen
+        } else {
+            optionsCollapseTimeout = nil
+        }
+        if let ms = (args?["controlsHideTimeoutMs"] as? NSNumber)?.intValue {
+            controlsHideTimeout = ms > 0 ? .after(TimeInterval(ms) / 1000) : .keepOpen
+        } else {
+            controlsHideTimeout = nil
+        }
+        keyboardShortcuts = args?["keyboardShortcuts"] as? Bool
+        showsPlaybackRateSetting = args?["speedbtn"] as? Bool
+        if let height = (args?["maxVideoHeight"] as? NSNumber)?.doubleValue, height > 0 {
+            maxVideoHeight = CGFloat(height)
+        } else {
+            maxVideoHeight = nil
+        }
     }
 
     /// Buttons hidden with `disableOptions(_:)`.
@@ -131,6 +164,13 @@ struct KinescopeIosPlayerOptions {
         if let fullscreenOnRotate {
             builder = builder.setFullscreenOnRotate(fullscreenOnRotate)
         }
+        builder = builder.setShowsPoster(showsPoster)
+        if let showsPosterOnVideoChange {
+            builder = builder.setShowsPosterOnVideoChange(showsPosterOnVideoChange)
+        }
+        if let animatesFullscreen {
+            builder = builder.setAnimatesFullscreen(animatesFullscreen)
+        }
         guard controls else {
             // Same as Android: no play/pause, seek bar, time or option buttons.
             // The player is still driven from KinescopePlayerController.
@@ -148,10 +188,27 @@ struct KinescopeIosPlayerOptions {
             }
             builder = builder.setOverlay(overlay.build())
         }
-        if !showsTimeline || !showsTimeIndicator || accentColor != nil {
+        if !showsTimeline || !showsTimeIndicator || accentColor != nil || optionsCollapseTimeout != nil
+            || controlsHideTimeout != nil {
             var panel = KinescopeControlPanelConfiguration.builder()
                 .setShowsTimeline(showsTimeline)
                 .setShowsTimeIndicator(showsTimeIndicator)
+            switch controlsHideTimeout {
+            case .after(let seconds)?:
+                panel = panel.setHideOnPlayTimeout(seconds)
+            case .keepOpen?:
+                panel = panel.setHideOnPlayTimeout(nil)
+            case nil:
+                break
+            }
+            switch optionsCollapseTimeout {
+            case .after(let seconds)?:
+                panel = panel.setOptionsCollapseTimeout(seconds)
+            case .keepOpen?:
+                panel = panel.setOptionsCollapseTimeout(nil)
+            case nil:
+                break
+            }
             if let accentColor {
                 panel = panel.setTimeline(
                     KinescopePlayerTimelineConfiguration.builder()
@@ -365,6 +422,50 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         player?.isMuted = clamped == 0
     }
 
+    func setPlaybackRate(_ rate: Float) {
+        player?.setSpeed(rate)
+    }
+
+    var playbackRate: Float {
+        player?.playbackSpeed ?? 1
+    }
+
+    var qualities: [String] {
+        player?.availableQualities ?? []
+    }
+
+    var quality: String? {
+        player?.selectedQuality
+    }
+
+    func selectQuality(_ name: String) {
+        player?.selectQuality(named: name)
+    }
+
+    var audioTracks: [String] {
+        player?.audioTracks ?? []
+    }
+
+    func selectAudioTrack(at index: Int) {
+        player?.selectAudioTrack(at: index)
+    }
+
+    var subtitles: [String] {
+        player?.subtitleTitles ?? []
+    }
+
+    var selectedSubtitle: String? {
+        player?.selectedSubtitleTitle
+    }
+
+    func enableSubtitles(_ track: String?) {
+        player?.enableSubtitles(track)
+    }
+
+    func disableSubtitles() {
+        player?.disableSubtitles()
+    }
+
     func mute() {
         if let volume = player?.volume, volume > 0 {
             rememberedVolume = volume
@@ -411,6 +512,41 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
 
     func playerDidFinishPlaying() {
         emitStatus("ended")
+    }
+
+    func player(lostInlineContainerOf view: KinescopePlayerView) {
+        if let current = playerView, current !== view, current.window != nil {
+            player?.attach(view: current)
+        } else {
+            player?.pause()
+        }
+    }
+
+    func playerDidExitFullscreen() {
+        kinescopeStraightenInlineView(playerView)
+    }
+
+    func playerDidOpenCaptionSearch() {
+        emit(["playerId": id, "type": "captionSearch", "open": true])
+    }
+
+    func playerDidCloseCaptionSearch() {
+        emit(["playerId": id, "type": "captionSearch", "open": false])
+    }
+
+    func reloadSubtitles(completion: @escaping (Result<[String], Error>) -> Void) {
+        guard let player else {
+            completion(.success([]))
+            return
+        }
+        player.reloadSubtitles { result in
+            switch result {
+            case .success(let titles):
+                completion(.success(titles))
+            case .failure(let error):
+                completion(.failure(error))
+            }
+        }
     }
 
     func player(playbackPositionMovedTo time: TimeInterval) {
@@ -465,6 +601,9 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         if options.muted {
             player.isMuted = true
             player.setVolume(0)
+        }
+        if let maxVideoHeight = options.maxVideoHeight {
+            player.setMaximumVideoHeight(maxVideoHeight)
         }
         let disabled = options.disabledPlayerOptions
         if !disabled.isEmpty {
@@ -525,5 +664,24 @@ enum KinescopeScreenAwake {
             return
         }
         UIApplication.shared.isIdleTimerDisabled = appValue
+    }
+}
+
+func kinescopeStraightenInlineView(_ view: UIView?) {
+    DispatchQueue.main.async {
+        guard let view, let container = view.superview else {
+            return
+        }
+        UIView.performWithoutAnimation {
+            if view.transform != .identity {
+                view.transform = .identity
+            }
+            view.translatesAutoresizingMaskIntoConstraints = true
+            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            if view.frame != container.bounds {
+                view.frame = container.bounds
+            }
+            view.layoutIfNeeded()
+        }
     }
 }

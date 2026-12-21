@@ -46,6 +46,13 @@ class PlayerParameters {
   final void Function()? onEnterPictureInPicture;
   final void Function()? onExitPictureInPicture;
 
+  /// Called when the caption search opens over the player, so the app can hide
+  /// its own buttons drawn over the video. iOS only (KinescopeSDK 1.0.7+).
+  final void Function()? onCaptionSearchOpened;
+
+  /// Called when the caption search closes. iOS only (KinescopeSDK 1.0.7+).
+  final void Function()? onCaptionSearchClosed;
+
   /// Sets the user-agent.
   final String? userAgent;
   final String? externalId;
@@ -140,6 +147,56 @@ class PlayerParameters {
   /// iOS only. Without it iOS keeps the screen on only while video is playing.
   final bool? keepScreenOn;
 
+  /// The video's poster (preview image) before the picture. Default is
+  /// `false`: no poster, neither the video's own nor the built-in one; the
+  /// view stays black until the first frame. `true` shows it.
+  ///
+  /// iOS only (KinescopeSDK 1.0.7+).
+  final bool? showPoster;
+
+  /// When `controller.load()` puts the next video into the same player:
+  /// `true` shows the new video's poster while it loads, `false` (default)
+  /// keeps the view black until its first frame.
+  ///
+  /// iOS only (KinescopeSDK 1.0.7+).
+  final bool? showPosterOnVideoChange;
+
+  /// Animate fullscreen: the video grows from its place on the page and
+  /// shrinks back, turning a quarter for a landscape video. Default is `true`;
+  /// `false` switches at once.
+  ///
+  /// iOS only (KinescopeSDK 1.0.7+). The turn needs the app orientation mask
+  /// to follow the top controller; the plugin sets that up, see `doc/ios-native.md`.
+  final bool? animateFullscreen;
+
+  /// How long the buttons opened with "…" stay open without a tap before they
+  /// fold back. Default is 5 seconds. [Duration.zero] keeps them open until
+  /// "…" is tapped again.
+  ///
+  /// iOS only (KinescopeSDK 1.0.7+).
+  final Duration? optionsCollapseTimeout;
+
+  /// How long the controls stay on screen during playback without a tap.
+  /// Default is 3 seconds. [Duration.zero] keeps them on screen until a tap
+  /// hides them. On pause the controls stay anyway.
+  ///
+  /// iOS only.
+  final Duration? controlsHideTimeout;
+
+  /// Hardware keyboard (iPad, Mac, a keyboard paired with an iPhone): space
+  /// plays or pauses, the left and right arrows seek 10 seconds. Default is
+  /// `true`.
+  ///
+  /// iOS only.
+  final bool? keyboardShortcuts;
+
+  /// Preferred top quality, as a picture height in pixels (for example `720`).
+  /// Automatic quality stays at or below it. Not a hard limit: a video whose
+  /// only rendition is larger still plays.
+  ///
+  /// iOS only.
+  final int? maxVideoHeight;
+
   const PlayerParameters({
     this.autofocus,
     this.autoplay,
@@ -177,12 +234,21 @@ class PlayerParameters {
     this.defaultPosterAsset,
     this.liveAwaitingCoverAsset,
     this.keepScreenOn,
+    this.showPoster,
+    this.showPosterOnVideoChange,
+    this.animateFullscreen,
+    this.optionsCollapseTimeout,
+    this.controlsHideTimeout,
+    this.keyboardShortcuts,
+    this.maxVideoHeight,
     this.disableFiles,
     this.watermark = const WatermarkParameters(),
     this.onEnterFullScreen,
     this.onExitFullScreen,
     this.onEnterPictureInPicture,
     this.onExitPictureInPicture,
+    this.onCaptionSearchOpened,
+    this.onCaptionSearchClosed,
   });
 }
 

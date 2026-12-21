@@ -19,6 +19,12 @@ typedef SetVolumeCallback = void Function(double volume);
 typedef GetCurrentTimeCallback = Future<Duration> Function();
 typedef GetDurationCallback = Future<Duration> Function();
 typedef GetFullscreenCallback = bool Function();
+typedef ReloadSubtitlesCallback = Future<List<String>> Function();
+
+typedef NativeCallCallback = Future<Object?> Function(
+  String method,
+  Map<String, Object?> arguments,
+);
 
 class ControllerProxy {
   LoadVideoCallback? _loadVideoCallback;
@@ -34,6 +40,37 @@ class ControllerProxy {
   MethodCallback? _enterFullscreenCallback;
   MethodCallback? _exitFullscreenCallback;
   GetFullscreenCallback? _isFullscreenCallback;
+  ReloadSubtitlesCallback? _reloadSubtitlesCallback;
+  NativeCallCallback? _nativeCallCallback;
+
+  Future<Object?> nativeCall(
+    String method, [
+    Map<String, Object?> arguments = const <String, Object?>{},
+  ]) {
+    final callback = _nativeCallCallback;
+    if (callback != null) {
+      return callback(method, arguments);
+    }
+    return Future.value();
+  }
+
+  // ignore: use_setters_to_change_properties
+  void setNativeCallCallback(NativeCallCallback callback) {
+    _nativeCallCallback = callback;
+  }
+
+  Future<List<String>> reloadSubtitles() {
+    final callback = _reloadSubtitlesCallback;
+    if (callback != null) {
+      return callback();
+    }
+    return Future.value(const <String>[]);
+  }
+
+  // ignore: use_setters_to_change_properties
+  void setReloadSubtitlesCallback(ReloadSubtitlesCallback callback) {
+    _reloadSubtitlesCallback = callback;
+  }
 
   void enterFullscreen() {
     final callback = _enterFullscreenCallback;
