@@ -166,7 +166,7 @@ if (controller.isFullscreen) { … }
 
 Works with `controls: false` and `showFullscreenButton: false` too. `onEnterFullScreen` / `onExitFullScreen` fire as with the button.
 
-KinescopeSDK 1.0.7 animates fullscreen: the video grows from its place on the page and shrinks back, turning a quarter for a landscape video. `animateFullscreen: false` switches at once. Fullscreen is presented over the app's screens, so the Flutter navigation stack under it stays as it is. If Flutter removed or rebuilt the player while it was in fullscreen, the plugin moves the picture to the player now on screen when fullscreen closes, or pauses.
+KinescopeSDK 1.0.7 can animate fullscreen: the video grows from its place on the page and shrinks back, turning a quarter for a landscape video. The plugin turns this off by default (`animateFullscreen: false`): in a Flutter app the window did not always turn with the picture, and a landscape video stayed sideways in fullscreen and after leaving it. `animateFullscreen: true` turns it on; check entering and leaving fullscreen with a landscape video on a device. Fullscreen is presented over the app's screens, so the Flutter navigation stack under it stays as it is. If Flutter removed or rebuilt the player while it was in fullscreen, the plugin moves the picture to the player now on screen when fullscreen closes, or pauses.
 
 ### Poster, "…" buttons, subtitles, caption search (1.0.7)
 
