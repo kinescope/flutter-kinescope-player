@@ -168,7 +168,21 @@ Works with `controls: false` and `showFullscreenButton: false` too. `onEnterFull
 
 KinescopeSDK 1.0.7 animates fullscreen: the video grows from its place on the page and shrinks back; a landscape video opened from a portrait page turns a quarter over the upright page, then the window switches to landscape. `animateFullscreen: false` switches at once.
 
-The turn needs the app's orientation mask to follow the top view controller, as in the KinescopeSDK example app: fullscreen is presented over full screen, and only the app mask lets it change the orientation. `FlutterAppDelegate` has no `application(_:supportedInterfaceOrientationsFor:)`, so the plugin adds one on start that returns the top controller's orientations within the ones in `Info.plist`. Outside fullscreen the top controller is the Flutter view controller, so `SystemChrome.setPreferredOrientations` keeps working. If your `AppDelegate` already implements that method, the plugin leaves it alone: return the top view controller's mask from it, or the landscape turn stays sideways.
+The turn needs the app's orientation mask to follow the top view controller, as in the KinescopeSDK example app: fullscreen is presented over full screen, and only the app mask lets it change the orientation. `FlutterAppDelegate` has no `application(_:supportedInterfaceOrientationsFor:)`. Add it to `ios/Runner/AppDelegate.swift`:
+
+```swift
+import flutter_kinescope_sdk
+
+// inside class AppDelegate: FlutterAppDelegate
+func application(
+  _ application: UIApplication,
+  supportedInterfaceOrientationsFor window: UIWindow?
+) -> UIInterfaceOrientationMask {
+  return FlutterKinescopeSdkPlugin.supportedInterfaceOrientations(for: window)
+}
+```
+
+It returns the top view controller's orientations within the ones in `Info.plist`. Outside fullscreen the top controller is the Flutter view controller, so `SystemChrome.setPreferredOrientations` keeps working. Without it a landscape video turns over the page but the window stays upright, and the video is sideways in fullscreen and after it. If the app has no such method, the plugin also tries to add one at start, but adding it in `AppDelegate` is the reliable way.
 
 `Info.plist` must allow landscape (`UIInterfaceOrientationLandscapeLeft` / `Right`) for landscape fullscreen. Fullscreen is presented over the app's screens, so the Flutter navigation stack under it stays as it is. If Flutter removed or rebuilt the player while it was in fullscreen, the plugin moves the picture to the player now on screen when fullscreen closes, or pauses.
 

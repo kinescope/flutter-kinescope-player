@@ -23,6 +23,20 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     private var appliedEndpoint: String?
     private var appliedUserAgent: String?
 
+    /// The orientations for `application(_:supportedInterfaceOrientationsFor:)` in the app's
+    /// `AppDelegate`: the top view controller's ones within `Info.plist`. KinescopeSDK fullscreen
+    /// needs this to turn the window for a landscape video, as in the KinescopeSDK example app.
+    ///
+    /// ```swift
+    /// func application(_ application: UIApplication,
+    ///                  supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+    ///     FlutterKinescopeSdkPlugin.supportedInterfaceOrientations(for: window)
+    /// }
+    /// ```
+    public static func supportedInterfaceOrientations(for window: UIWindow?) -> UIInterfaceOrientationMask {
+        KinescopeOrientationBridge.mask(for: window)
+    }
+
     public static func register(with registrar: FlutterPluginRegistrar) {
         let instance = FlutterKinescopeSdkPlugin()
         kinescopeFlutterAssetKey = { asset in

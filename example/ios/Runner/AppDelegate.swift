@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import flutter_kinescope_sdk
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -12,5 +13,15 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+  }
+
+  // KinescopeSDK fullscreen turns the window for a landscape video from its own controller,
+  // presented over full screen. UIKit lets it do that only through the app mask, as in the
+  // KinescopeSDK example: return the top view controller's orientations.
+  func application(
+    _ application: UIApplication,
+    supportedInterfaceOrientationsFor window: UIWindow?
+  ) -> UIInterfaceOrientationMask {
+    return FlutterKinescopeSdkPlugin.supportedInterfaceOrientations(for: window)
   }
 }

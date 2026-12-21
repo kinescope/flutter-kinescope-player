@@ -30,7 +30,7 @@ iOS player updated to **ios-kinescope-player 1.0.7** (`KinescopeSDK`). Android i
 **Fixes**
 
 - Fullscreen closed after Flutter removed or rebuilt the player: the picture moves to the player now on screen, or playback pauses
-- The fullscreen turn of a landscape video stayed sideways in a Flutter app: the window did not switch to landscape. Like the KinescopeSDK example, the app orientation mask now follows the top view controller: the plugin adds `application(_:supportedInterfaceOrientationsFor:)` to the app delegate when the app has none (`SystemChrome` preferred orientations keep working)
+- The fullscreen turn of a landscape video stayed sideways in a Flutter app: the window did not switch to landscape. Like the KinescopeSDK example, the app orientation mask has to follow the top view controller. **Add to `ios/Runner/AppDelegate.swift`:** `application(_:supportedInterfaceOrientationsFor:)` returning `FlutterKinescopeSdkPlugin.supportedInterfaceOrientations(for: window)` (see `doc/ios-native.md`). The example app does; the plugin also tries to add it at start when the app has none
 - Leaving fullscreen with a landscape video left the inline player turned a quarter and sized for landscape (KinescopeSDK 1.0.7 returns the view with its rotation when the Flutter page relaid out meanwhile). The plugin puts it back upright and fills the platform view
 - CocoaPods: the plugin now requires `KinescopeSDK` 1.0.7 or newer. Without the `:git` line in the Podfile, `pod install` stops with a clear version error instead of building the old Trunk version and failing with `Cannot find 'KinescopeApiHelper' in scope`
 
