@@ -20,7 +20,7 @@ The home screen is the stand layout of the native demo apps: an **API token** ca
 | Section | Screens |
 | --- | --- |
 | Playback | Playlist (API), Player (playback from Flutter: play, seek, volume, fullscreen), Live (stream by id, including DRM) |
-| Player features | Subtitles, Chapters, Custom Player (`PlayerParameters`: colors, controls, watermark, preload) |
+| Player features | Subtitles, Chapters, Speed & controls (iOS: `setPlaybackRate()` with the measured speed, `controlsHideTimeout`), Custom Player (`PlayerParameters`: colors, controls, watermark, preload) |
 | Protected content | DRM (Widevine on Android, FairPlay on an iOS device), Saved videos (offline downloads, including DRM; download by link works without a token, the account catalog needs one) |
 
 ## API token

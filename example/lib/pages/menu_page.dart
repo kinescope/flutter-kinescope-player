@@ -22,6 +22,7 @@ import 'package:flutter_kinescope_sdk_example/pages/live_page.dart';
 import 'package:flutter_kinescope_sdk_example/pages/offline_download_page.dart';
 import 'package:flutter_kinescope_sdk_example/pages/player_page.dart';
 import 'package:flutter_kinescope_sdk_example/pages/playlist_page.dart';
+import 'package:flutter_kinescope_sdk_example/pages/speed_controls_page.dart';
 import 'package:flutter_kinescope_sdk_example/theme/demo_theme.dart';
 import 'package:flutter_kinescope_sdk_example/widgets/demo_widgets.dart';
 
@@ -101,6 +102,13 @@ class _MenuPageState extends State<MenuPage> {
               parameters: PlayerParameters(autoplay: true, texttrack: true),
             ),
           ),
+          // iOS only: the Android player has no speed or controls-timeout API here.
+          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+            _MenuItem(
+              'Speed & controls',
+              'Playback speed from code and how long the controls stay',
+              (_) => const SpeedControlsPage(),
+            ),
           _MenuItem(
             'Custom Player',
             'PlayerParameters: colors, controls, watermark, preload',
