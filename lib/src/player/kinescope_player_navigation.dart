@@ -21,6 +21,13 @@ typedef GetDurationCallback = Future<Duration> Function();
 typedef GetFullscreenCallback = bool Function();
 typedef ReloadSubtitlesCallback = Future<List<String>> Function();
 
+/// Calls a native player method by name with extra arguments (the player id
+/// is added by the platform player). `null` where the platform has no such call.
+typedef NativeCallCallback = Future<Object?> Function(
+  String method,
+  Map<String, Object?> arguments,
+);
+
 class ControllerProxy {
   LoadVideoCallback? _loadVideoCallback;
   MethodCallback? _playCallback;
@@ -36,6 +43,24 @@ class ControllerProxy {
   MethodCallback? _exitFullscreenCallback;
   GetFullscreenCallback? _isFullscreenCallback;
   ReloadSubtitlesCallback? _reloadSubtitlesCallback;
+  NativeCallCallback? _nativeCallCallback;
+
+  /// Result of the native call, `null` where the platform does not support it.
+  Future<Object?> nativeCall(
+    String method, [
+    Map<String, Object?> arguments = const <String, Object?>{},
+  ]) {
+    final callback = _nativeCallCallback;
+    if (callback != null) {
+      return callback(method, arguments);
+    }
+    return Future.value();
+  }
+
+  // ignore: use_setters_to_change_properties
+  void setNativeCallCallback(NativeCallCallback callback) {
+    _nativeCallCallback = callback;
+  }
 
   /// Track titles after the reload; empty where the platform has no reload.
   Future<List<String>> reloadSubtitles() {

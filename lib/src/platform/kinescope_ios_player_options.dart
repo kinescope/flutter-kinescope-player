@@ -65,6 +65,15 @@ Map<String, dynamic> kinescopeIosPlayerOptionsMap(PlayerParameters parameters) {
   if (collapse != null) {
     options['optionsCollapseTimeoutMs'] = collapse.inMilliseconds;
   }
+  final controlsHide = parameters.controlsHideTimeout;
+  if (controlsHide != null) {
+    options['controlsHideTimeoutMs'] = controlsHide.inMilliseconds;
+  }
+  putBool('keyboardShortcuts', parameters.keyboardShortcuts);
+  final maxVideoHeight = parameters.maxVideoHeight;
+  if (maxVideoHeight != null && maxVideoHeight > 0) {
+    options['maxVideoHeight'] = maxVideoHeight;
+  }
   putString('defaultPosterAsset', parameters.defaultPosterAsset);
   putString('liveAwaitingCoverAsset', parameters.liveAwaitingCoverAsset);
 

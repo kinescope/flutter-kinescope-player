@@ -29,9 +29,14 @@ iOS player updated to **ios-kinescope-player 1.0.8** (`KinescopeSDK`). Android i
 - `animateFullscreen`: `false` switches fullscreen without animation
 - `optionsCollapseTimeout`: how long the buttons behind "…" stay open (default 5 s, `Duration.zero` keeps them open)
 - `onCaptionSearchOpened`, `onCaptionSearchClosed`
+- `controlsHideTimeout`: how long the controls stay during playback (default 3 s, `Duration.zero` keeps them until a tap)
+- `keyboardShortcuts`: `false` turns off space and arrows from a hardware keyboard
+- `maxVideoHeight`: preferred top quality, for example `720`
+- `speedbtn` now applies on iOS: `false` hides the speed row in settings
 
 **New API**
 
+- `KinescopePlayerController` (iOS; Android and Web do nothing and return empty values): `setPlaybackRate()` / `getPlaybackRate()`, `getQualities()` / `getQuality()` / `setQuality()`, `getAudioTracks()` / `setAudioTrack()`, `getSubtitles()` / `getSelectedSubtitle()` / `enableSubtitles()` / `disableSubtitles()`
 - `KinescopePlayerController.reloadSubtitles()`: loads the subtitle list again without restarting the video, returns track titles (iOS; an empty list on Android and Web)
 
 **Fixes**

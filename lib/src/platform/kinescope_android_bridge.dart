@@ -62,6 +62,18 @@ class KinescopeAndroidBridge {
     return _methodChannel.invokeMethod<void>('hidePlayerView', playerId);
   }
 
+  /// iOS: a player method by name; the player id goes with [arguments].
+  Future<Object?> invokePlayer(
+    String method,
+    int playerId,
+    Map<String, Object?> arguments,
+  ) {
+    return _methodChannel.invokeMethod<Object?>(method, {
+      ...arguments,
+      'playerId': playerId,
+    });
+  }
+
   /// iOS: reloads the subtitle list of the current video, returns track titles.
   Future<List<String>> reloadSubtitles(int playerId) async {
     final titles =

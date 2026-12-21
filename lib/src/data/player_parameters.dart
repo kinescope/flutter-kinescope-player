@@ -175,6 +175,27 @@ class PlayerParameters {
   /// iOS only (KinescopeSDK 1.0.7+).
   final Duration? optionsCollapseTimeout;
 
+  /// How long the controls stay on screen during playback without a tap.
+  /// Default is 3 seconds. [Duration.zero] keeps them on screen until a tap
+  /// hides them. On pause the controls stay anyway.
+  ///
+  /// iOS only.
+  final Duration? controlsHideTimeout;
+
+  /// Hardware keyboard (iPad, Mac, a keyboard paired with an iPhone): space
+  /// plays or pauses, the left and right arrows seek 10 seconds. Default is
+  /// `true`.
+  ///
+  /// iOS only.
+  final bool? keyboardShortcuts;
+
+  /// Preferred top quality, as a picture height in pixels (for example `720`).
+  /// Automatic quality stays at or below it. Not a hard limit: a video whose
+  /// only rendition is larger still plays.
+  ///
+  /// iOS only.
+  final int? maxVideoHeight;
+
   const PlayerParameters({
     this.autofocus,
     this.autoplay,
@@ -216,6 +237,9 @@ class PlayerParameters {
     this.showPosterOnVideoChange,
     this.animateFullscreen,
     this.optionsCollapseTimeout,
+    this.controlsHideTimeout,
+    this.keyboardShortcuts,
+    this.maxVideoHeight,
     this.disableFiles,
     this.watermark = const WatermarkParameters(),
     this.onEnterFullScreen,

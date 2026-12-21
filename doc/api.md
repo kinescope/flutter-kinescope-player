@@ -56,6 +56,17 @@ controller.timeUpdateStream.listen((update) {
 | `exitFullscreen()` | Closes fullscreen from code. Fires `onExitFullScreen`. | ✓ | ✓ | — |
 | `isFullscreen` | Whether the player is in fullscreen. | ✓ | ✓ | — |
 | `reloadSubtitles()` | Loads the subtitle list again without restarting the video; returns track titles (`Future<List<String>>`). Empty list where not supported. | — | ✓ | — |
+| `setPlaybackRate(double rate)` | Playback speed, `1.0` is normal (the settings menu offers 0.25–2). | — | ✓ | — |
+| `getPlaybackRate()` | Current speed (`Future<double>`); `1.0` where not supported. | — | ✓ | — |
+| `getQualities()` | Qualities of the current video: `auto`, renditions (`1080p`, `720p`…), `audio` when the stream has one (`Future<List<String>>`). Empty until the video loads. | — | ✓ | — |
+| `getQuality()` | Quality in use, in the terms of `getQualities()` (`Future<String?>`). | — | ✓ | — |
+| `setQuality(String name)` | `auto`, a height (`720` or `720p`) or `audio`. Unknown names fall back to `auto`. | — | ✓ | — |
+| `getAudioTracks()` | Audio track titles (`Future<List<String>>`); empty with a single track. | — | ✓ | — |
+| `setAudioTrack(int index)` | Selects an audio track by its index in `getAudioTracks()`. | — | ✓ | — |
+| `getSubtitles()` | Subtitle track titles as the settings menu shows them (`Future<List<String>>`). | — | ✓ | — |
+| `getSelectedSubtitle()` | Title of the track that is on, `null` while subtitles are off (`Future<String?>`). | — | ✓ | — |
+| `enableSubtitles([String? track])` | Turns subtitles on: a title from `getSubtitles()` or a language code (`en`); `null` selects the first track. Can be called before the video loads. | — | ✓ | — |
+| `disableSubtitles()` | Turns subtitles off. | — | ✓ | — |
 | `errors` | Stream of `KinescopePlayerError` (`LOAD_FAILED`, `DRM_NOT_SUPPORTED`). | ✓ | — | — |
 | `dispose()` | Closes status, time-update and error streams. | ✓ | ✓ | ✓ |
 
@@ -104,7 +115,7 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `background` | Background video: autoplay, muted, loop, no controls. | — | ✓ | ✓ | ✓ |
 | `t` | Seek to this time (seconds) on load. Ignored for live. | — | ✓ | ✓ | ✓ |
 | `transparent` | Transparent background. | — | ✓ | ✓ | ✓ |
-| `speedbtn` | Visibility of the playback rate button (Android: speed in Settings). iOS: speed is inside the settings menu and cannot be hidden alone. | — | ✓ | — | ✓ |
+| `speedbtn` | Visibility of the playback speed choice. Android and iOS: the speed row in Settings. | — | ✓ | ✓ | ✓ |
 | `header` | Visibility of the header (title / author). | — | ✓ | ✓ | ✓ |
 | `disableFiles` | Hide additional materials. | — | ✓ | ✓ | ✓ |
 | `watermark` | Your own watermark over the video via [`WatermarkParameters`](#watermarkparameters). A watermark set in the Kinescope dashboard is shown on its own, no code needed. | empty | ✓ + server | server | ✓ |
@@ -115,6 +126,9 @@ On Android and iOS, an unset bool uses the default in the table. On Web, an unse
 | `showPosterOnVideoChange` | On `load()` of the next video: `true` shows its poster while it loads, `false` keeps black until the first frame. | `false` | — | ✓ | — |
 | `animateFullscreen` | Fullscreen grows from the player's place and shrinks back, turning a landscape video. `false` switches at once. | `true` | — | ✓ | — |
 | `optionsCollapseTimeout` | How long the buttons behind "…" stay open without a tap. `Duration.zero` keeps them open. | 5 s | — | ✓ | — |
+| `controlsHideTimeout` | How long the controls stay on screen during playback without a tap. `Duration.zero` keeps them until a tap. On pause they stay anyway. | 3 s | — | ✓ | — |
+| `keyboardShortcuts` | Hardware keyboard: space plays or pauses, arrows seek 10 s. | `true` | — | ✓ | — |
+| `maxVideoHeight` | Preferred top quality as a picture height (`720`). Automatic quality stays at or below it; a video with only larger renditions still plays. | no limit | — | ✓ | — |
 | `onCaptionSearchOpened` / `onCaptionSearchClosed` | Caption search opened / closed over the player (hide your own buttons over the video). | — | — | ✓ | — |
 | `defaultPosterAsset` | Flutter asset in place of the built-in poster. | — | — | ✓ | — |
 | `liveAwaitingCoverAsset` | Flutter asset shown before a live broadcast starts. | — | — | ✓ | — |

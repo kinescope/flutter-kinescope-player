@@ -26,8 +26,8 @@ Under the hood there are **three implementations**:
   - **Background** — Android downloads in a foreground service with a notification; iOS uses a background download session that resumes after the app restarts.
   - **Offline player** — `KinescopeOfflinePlayer` plays the file with the same native UI as online.
 - **Live** — live badge and the scheduled start time before the broadcast (with a countdown on Android).
-- **Customization** — accent color, per-element visibility of the controls, watermark, `preload`.
-- **Control from Dart** — play, pause, seek, volume, fullscreen, status / time streams and an error stream on `KinescopePlayerController`.
+- **Customization** — accent color, per-element visibility of the controls, watermark, `preload`; on iOS also how long the controls stay on screen and the preferred top quality.
+- **Control from Dart** — play, pause, seek, volume, fullscreen, status / time streams and an error stream on `KinescopePlayerController`; on iOS also playback speed, quality, audio and subtitle tracks.
 
 ## Installation
 

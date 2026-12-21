@@ -163,6 +163,10 @@ Native player applies:
 | `keepScreenOn` | `UIApplication.shared.isIdleTimerDisabled` while the player is on screen |
 | `showPoster`, `showPosterOnVideoChange`, `animateFullscreen` | `setShowsPoster(_:)`, `setShowsPosterOnVideoChange(_:)`, `setAnimatesFullscreen(_:)` on the layout (1.0.7) |
 | `optionsCollapseTimeout` | `setOptionsCollapseTimeout(_:)` on the control panel (1.0.7); `Duration.zero` → `nil` |
+| `controlsHideTimeout` | `setHideOnPlayTimeout(_:)` on the control panel; `Duration.zero` → `nil` |
+| `keyboardShortcuts` | `KinescopePlayerView.keyboardShortcutsEnabled` |
+| `speedbtn` | `KinescopePlayerView.showsPlaybackRateSetting`: `false` hides the speed row in settings |
+| `maxVideoHeight` | `setMaximumVideoHeight(_:)` after load |
 | `onCaptionSearchOpened` / `onCaptionSearchClosed` | `playerDidOpenCaptionSearch()` / `playerDidCloseCaptionSearch()` (1.0.7) |
 | `showSeekBar`, `showTime` | `setShowsTimeline(_:)`, `setShowsTimeIndicator(_:)` on the control panel |
 | `defaultPosterAsset`, `liveAwaitingCoverAsset` | `setDefaultPoster(_:)`, `setLiveAwaitingCover(_:)` from a Flutter asset |
@@ -235,7 +239,45 @@ parameters: PlayerParameters(
 
 `controller.reloadSubtitles()` loads the subtitle list again without restarting the video, for example after subtitles were added in Kinescope, and returns the track titles. Track names are in the device language; captions scale with the player and are larger in fullscreen.
 
-Not applied on iOS: `speedbtn` (speed lives inside the settings menu in KinescopeSDK and cannot be hidden on its own). See [api.md](api.md).
+### Controls, speed, quality, audio and subtitle tracks
+
+```dart
+parameters: PlayerParameters(
+  controlsHideTimeout: Duration(seconds: 6),   // Duration.zero: controls stay until a tap
+  speedbtn: false,                             // no speed row in settings
+  maxVideoHeight: 720,                         // automatic quality up to 720p
+  keyboardShortcuts: false,                    // no space / arrows from a hardware keyboard
+),
+```
+
+From code, on iOS (Android and Web do nothing and return empty values):
+
+```dart
+controller.setPlaybackRate(1.5);
+final rate = await controller.getPlaybackRate();
+
+final qualities = await controller.getQualities();   // [auto, 1080p, 720p, …, audio]
+controller.setQuality('720p');                         // or 'auto', 'audio'
+final quality = await controller.getQuality();
+
+final audio = await controller.getAudioTracks();       // empty with a single track
+controller.setAudioTrack(1);
+
+final subtitles = await controller.getSubtitles();
+controller.enableSubtitles('en');                     // title or language code; null: first track
+final current = await controller.getSelectedSubtitle();
+controller.disableSubtitles();
+```
+
+| Flutter | KinescopeSDK |
+| ------- | ------------ |
+| `setPlaybackRate` / `getPlaybackRate` | `setSpeed(_:)` / `playbackSpeed` |
+| `getQualities` / `getQuality` / `setQuality` | `availableQualities` / `selectedQuality` / `selectQuality(named:)` |
+| `getAudioTracks` / `setAudioTrack` | `audioTracks` / `selectAudioTrack(at:)` |
+| `getSubtitles` / `getSelectedSubtitle` | `subtitleTitles` / `selectedSubtitleTitle` |
+| `enableSubtitles` / `disableSubtitles` | `enableSubtitles(_:)` / `disableSubtitles()` |
+
+Qualities and subtitle tracks are known once the video has loaded: ask after the `ready` / `playing` status.
 
 ### Background playback and Lock Screen
 

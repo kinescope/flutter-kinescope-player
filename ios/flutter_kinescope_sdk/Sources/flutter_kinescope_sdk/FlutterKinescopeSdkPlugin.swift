@@ -201,6 +201,50 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         case "mute":
             session(for: call.arguments)?.mute()
             result(nil)
+        case "setPlaybackRate":
+            let args = call.arguments as? [String: Any]
+            if let rate = (args?["rate"] as? NSNumber)?.floatValue {
+                session(for: args?["playerId"])?.setPlaybackRate(rate)
+            }
+            result(nil)
+        case "getPlaybackRate":
+            let args = call.arguments as? [String: Any]
+            result(Double(session(for: args?["playerId"])?.playbackRate ?? 1))
+        case "getQualities":
+            let args = call.arguments as? [String: Any]
+            result(session(for: args?["playerId"])?.qualities ?? [])
+        case "getQuality":
+            let args = call.arguments as? [String: Any]
+            result(session(for: args?["playerId"])?.quality)
+        case "setQuality":
+            let args = call.arguments as? [String: Any]
+            if let name = args?["name"] as? String {
+                session(for: args?["playerId"])?.selectQuality(name)
+            }
+            result(nil)
+        case "getAudioTracks":
+            let args = call.arguments as? [String: Any]
+            result(session(for: args?["playerId"])?.audioTracks ?? [])
+        case "setAudioTrack":
+            let args = call.arguments as? [String: Any]
+            if let index = (args?["index"] as? NSNumber)?.intValue {
+                session(for: args?["playerId"])?.selectAudioTrack(at: index)
+            }
+            result(nil)
+        case "getSubtitles":
+            let args = call.arguments as? [String: Any]
+            result(session(for: args?["playerId"])?.subtitles ?? [])
+        case "getSelectedSubtitle":
+            let args = call.arguments as? [String: Any]
+            result(session(for: args?["playerId"])?.selectedSubtitle)
+        case "enableSubtitles":
+            let args = call.arguments as? [String: Any]
+            session(for: args?["playerId"])?.enableSubtitles(args?["track"] as? String)
+            result(nil)
+        case "disableSubtitles":
+            let args = call.arguments as? [String: Any]
+            session(for: args?["playerId"])?.disableSubtitles()
+            result(nil)
         case "unmute":
             session(for: call.arguments)?.unmute()
             result(nil)
@@ -449,6 +493,12 @@ final class KinescopeIosPlayerPlatformView: NSObject, FlutterPlatformView {
         let created = KinescopePlayerView()
         created.frame = frame
         created.setLayout(with: options?.viewConfiguration ?? .default)
+        if let keyboardShortcuts = options?.keyboardShortcuts {
+            created.keyboardShortcutsEnabled = keyboardShortcuts
+        }
+        if let showsPlaybackRateSetting = options?.showsPlaybackRateSetting {
+            created.showsPlaybackRateSetting = showsPlaybackRateSetting
+        }
         playerView = created
         super.init()
         playerView.backgroundColor = options?.transparentBackground == true ? .clear : .black

@@ -81,7 +81,8 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       ..setEnterFullscreenCallback(_proxyEnterFullscreen)
       ..setExitFullscreenCallback(_proxyExitFullscreen)
       ..setIsFullscreenCallback(() => _isFullscreen)
-      ..setReloadSubtitlesCallback(_proxyReloadSubtitles);
+      ..setReloadSubtitlesCallback(_proxyReloadSubtitles)
+      ..setNativeCallCallback(_proxyNativeCall);
 
     await _bridge.loadVideo(playerId, widget.controller.videoId);
   }
@@ -214,6 +215,17 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
       return;
     }
     _bridge.mute(playerId);
+  }
+
+  Future<Object?> _proxyNativeCall(
+    String method,
+    Map<String, Object?> arguments,
+  ) {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return Future.value();
+    }
+    return _bridge.invokePlayer(method, playerId, arguments);
   }
 
   Future<List<String>> _proxyReloadSubtitles() {

@@ -142,6 +142,77 @@ class KinescopePlayerController {
   /// titles. iOS only (KinescopeSDK 1.0.7+); an empty list on Android and Web.
   Future<List<String>> reloadSubtitles() => controllerProxy.reloadSubtitles();
 
+  /// Sets the playback speed: `1.0` is normal, for example `0.5`, `1.25`, `2.0`.
+  /// The settings menu offers 0.25–2. iOS only; does nothing on Android and Web.
+  void setPlaybackRate(double rate) {
+    if (rate > 0) {
+      controllerProxy.nativeCall('setPlaybackRate', {'rate': rate});
+    }
+  }
+
+  /// Current playback speed, `1.0` is normal. iOS only; `1.0` on Android and Web.
+  Future<double> getPlaybackRate() async {
+    final rate = await controllerProxy.nativeCall('getPlaybackRate');
+    return rate is num ? rate.toDouble() : 1.0;
+  }
+
+  /// Qualities of the current video: `auto`, the renditions (`1080p`, `720p`…)
+  /// and `audio` when the stream has one. Empty until the video loads.
+  /// iOS only; an empty list on Android and Web.
+  Future<List<String>> getQualities() async =>
+      _strings(await controllerProxy.nativeCall('getQualities'));
+
+  /// The quality in use, in the terms of [getQualities]. iOS only; `null` on
+  /// Android and Web.
+  Future<String?> getQuality() async {
+    final quality = await controllerProxy.nativeCall('getQuality');
+    return quality is String ? quality : null;
+  }
+
+  /// Selects a quality: `auto`, a height such as `720` or `720p`, or `audio`.
+  /// An unknown name falls back to `auto`. iOS only; does nothing on Android and Web.
+  void setQuality(String name) {
+    controllerProxy.nativeCall('setQuality', {'name': name});
+  }
+
+  /// Audio track titles of the current video; empty when it has a single
+  /// track. iOS only; an empty list on Android and Web.
+  Future<List<String>> getAudioTracks() async =>
+      _strings(await controllerProxy.nativeCall('getAudioTracks'));
+
+  /// Selects an audio track by its index in [getAudioTracks]. iOS only; does
+  /// nothing on Android and Web.
+  void setAudioTrack(int index) {
+    controllerProxy.nativeCall('setAudioTrack', {'index': index});
+  }
+
+  /// Subtitle track titles of the current video, as the settings menu shows
+  /// them. Empty until the video loads. iOS only; an empty list on Android and Web.
+  Future<List<String>> getSubtitles() async =>
+      _strings(await controllerProxy.nativeCall('getSubtitles'));
+
+  /// Title of the subtitle track that is on, `null` while subtitles are off.
+  /// iOS only; `null` on Android and Web.
+  Future<String?> getSelectedSubtitle() async {
+    final title = await controllerProxy.nativeCall('getSelectedSubtitle');
+    return title is String ? title : null;
+  }
+
+  /// Turns subtitles on. [track] is a title from [getSubtitles] or a language
+  /// code such as `en`; `null` or an unknown track selects the first one. Can
+  /// be called before the video loads. iOS only; does nothing on Android and Web.
+  void enableSubtitles([String? track]) {
+    controllerProxy.nativeCall('enableSubtitles', {'track': track});
+  }
+
+  /// Turns subtitles off. iOS only; does nothing on Android and Web.
+  void disableSubtitles() {
+    controllerProxy.nativeCall('disableSubtitles');
+  }
+
+  static List<String> _strings(Object? value) =>
+      value is List ? value.whereType<String>().toList() : const <String>[];
+
   /// Close [statusController] and [timeUpdateController] stream.
   void dispose() {
     statusController.close();

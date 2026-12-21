@@ -54,6 +54,15 @@ struct KinescopeIosPlayerOptions {
     let animatesFullscreen: Bool?
     /// Fold-back delay of the buttons behind "…". `.keepOpen`: never fold back. `nil`: SDK default (5 s).
     let optionsCollapseTimeout: OptionsCollapse?
+    /// How long the controls stay on screen during playback. `.keepOpen`: never hidden on their own.
+    /// `nil`: SDK default (3 s).
+    let controlsHideTimeout: OptionsCollapse?
+    /// Space and arrows on a hardware keyboard. `nil`: SDK default (on).
+    let keyboardShortcuts: Bool?
+    /// `speedbtn`: `false` hides the speed row in the settings menu. `nil`: SDK default (shown).
+    let showsPlaybackRateSetting: Bool?
+    /// Preferred top rendition height, for `setMaximumVideoHeight(_:)`. `nil`: no limit.
+    let maxVideoHeight: CGFloat?
 
     enum OptionsCollapse {
         case after(TimeInterval)
@@ -117,6 +126,18 @@ struct KinescopeIosPlayerOptions {
         } else {
             optionsCollapseTimeout = nil
         }
+        if let ms = (args?["controlsHideTimeoutMs"] as? NSNumber)?.intValue {
+            controlsHideTimeout = ms > 0 ? .after(TimeInterval(ms) / 1000) : .keepOpen
+        } else {
+            controlsHideTimeout = nil
+        }
+        keyboardShortcuts = args?["keyboardShortcuts"] as? Bool
+        showsPlaybackRateSetting = args?["speedbtn"] as? Bool
+        if let height = (args?["maxVideoHeight"] as? NSNumber)?.doubleValue, height > 0 {
+            maxVideoHeight = CGFloat(height)
+        } else {
+            maxVideoHeight = nil
+        }
     }
 
     /// Buttons hidden with `disableOptions(_:)`.
@@ -179,10 +200,19 @@ struct KinescopeIosPlayerOptions {
             }
             builder = builder.setOverlay(overlay.build())
         }
-        if !showsTimeline || !showsTimeIndicator || accentColor != nil || optionsCollapseTimeout != nil {
+        if !showsTimeline || !showsTimeIndicator || accentColor != nil || optionsCollapseTimeout != nil
+            || controlsHideTimeout != nil {
             var panel = KinescopeControlPanelConfiguration.builder()
                 .setShowsTimeline(showsTimeline)
                 .setShowsTimeIndicator(showsTimeIndicator)
+            switch controlsHideTimeout {
+            case .after(let seconds)?:
+                panel = panel.setHideOnPlayTimeout(seconds)
+            case .keepOpen?:
+                panel = panel.setHideOnPlayTimeout(nil)
+            case nil:
+                break
+            }
             switch optionsCollapseTimeout {
             case .after(let seconds)?:
                 panel = panel.setOptionsCollapseTimeout(seconds)
@@ -404,6 +434,52 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         player?.isMuted = clamped == 0
     }
 
+    // MARK: Speed, quality, audio and subtitle tracks
+
+    func setPlaybackRate(_ rate: Float) {
+        player?.setSpeed(rate)
+    }
+
+    var playbackRate: Float {
+        player?.playbackSpeed ?? 1
+    }
+
+    var qualities: [String] {
+        player?.availableQualities ?? []
+    }
+
+    var quality: String? {
+        player?.selectedQuality
+    }
+
+    func selectQuality(_ name: String) {
+        player?.selectQuality(named: name)
+    }
+
+    var audioTracks: [String] {
+        player?.audioTracks ?? []
+    }
+
+    func selectAudioTrack(at index: Int) {
+        player?.selectAudioTrack(at: index)
+    }
+
+    var subtitles: [String] {
+        player?.subtitleTitles ?? []
+    }
+
+    var selectedSubtitle: String? {
+        player?.selectedSubtitleTitle
+    }
+
+    func enableSubtitles(_ track: String?) {
+        player?.enableSubtitles(track)
+    }
+
+    func disableSubtitles() {
+        player?.disableSubtitles()
+    }
+
     func mute() {
         if let volume = player?.volume, volume > 0 {
             rememberedVolume = volume
@@ -544,6 +620,9 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         if options.muted {
             player.isMuted = true
             player.setVolume(0)
+        }
+        if let maxVideoHeight = options.maxVideoHeight {
+            player.setMaximumVideoHeight(maxVideoHeight)
         }
         let disabled = options.disabledPlayerOptions
         if !disabled.isEmpty {
