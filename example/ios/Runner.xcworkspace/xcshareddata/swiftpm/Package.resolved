@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/kinescope/ios-kinescope-player.git",
       "state" : {
-        "revision" : "66c57967c32305ea84daf88ef9e744b658ec6ac0",
-        "version" : "1.0.7"
+        "revision" : "9ac38886a57a7555472a4eb4e118e8270bec8449",
+        "version" : "1.0.8"
       }
     },
     {
