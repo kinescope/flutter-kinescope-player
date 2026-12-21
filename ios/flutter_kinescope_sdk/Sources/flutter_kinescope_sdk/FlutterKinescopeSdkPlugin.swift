@@ -637,16 +637,19 @@ enum KinescopeOrientationBridge {
         let selector = #selector(UIApplicationDelegate.application(_:supportedInterfaceOrientationsFor:))
         // The app decides itself: it should return the top controller's mask, see doc/ios-native.md.
         guard !delegate.responds(to: selector) else {
+            kinescopeDebugLog("orientation: app delegate \(delegateClass) has its own supportedInterfaceOrientationsFor")
             return
         }
         let block: @convention(block) (AnyObject, UIApplication, UIWindow?) -> UInt = { _, _, window in
-            mask(for: window).rawValue
+            KinescopeOrientationBridge.mask(for: window).rawValue
         }
         guard class_addMethod(delegateClass, selector, imp_implementationWithBlock(block), "Q@:@@") else {
+            kinescopeDebugLog("orientation: could not add supportedInterfaceOrientationsFor to \(delegateClass)")
             return
         }
         // UIApplication reads which optional methods its delegate has when the delegate is set.
         UIApplication.shared.delegate = delegate
+        kinescopeDebugLog("orientation: added supportedInterfaceOrientationsFor to \(delegateClass)")
     }
 
     /// The top controller's orientations within the ones the app declares in Info.plist.
@@ -657,7 +660,9 @@ enum KinescopeOrientationBridge {
         guard let root = window?.rootViewController else {
             return declared
         }
-        let mask = topViewController(from: root).supportedInterfaceOrientations.intersection(declared)
+        let top = topViewController(from: root)
+        let mask = top.supportedInterfaceOrientations.intersection(declared)
+        kinescopeDebugLog("orientation: mask \(mask.rawValue) from \(type(of: top)), Info.plist \(declared.rawValue)")
         return mask.isEmpty ? declared : mask
     }
 
@@ -694,4 +699,11 @@ enum KinescopeOrientationBridge {
         }
         return mask.isEmpty ? .allButUpsideDown : mask
     }()
+}
+
+/// Debug builds only: shows in the `flutter run` output and the Xcode console.
+func kinescopeDebugLog(_ message: @autoclosure () -> String) {
+    #if DEBUG
+    NSLog("[KinescopeFlutter] %@", message())
+    #endif
 }
