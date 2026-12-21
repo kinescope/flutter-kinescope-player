@@ -12,8 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -64,9 +62,6 @@ class _KinescopeOfflinePlayerState extends State<KinescopeOfflinePlayer> {
   void dispose() {
     if (_isFullscreen) {
       applyKinescopeAndroidFullscreenUi(fullscreen: false);
-      if (defaultTargetPlatform == TargetPlatform.iOS) {
-        unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
-      }
     }
     applyKinescopeAndroidPictureInPictureUi(pictureInPicture: false);
     _methodChannel.setMethodCallHandler(null);
@@ -92,10 +87,8 @@ class _KinescopeOfflinePlayerState extends State<KinescopeOfflinePlayer> {
           return;
         }
         setState(() => _isFullscreen = true);
+        // iOS: the status bar is KinescopeSDK's; changing it here made it flash.
         applyKinescopeAndroidFullscreenUi(fullscreen: true);
-        if (defaultTargetPlatform == TargetPlatform.iOS) {
-          await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-        }
       });
     } else if (call.method == 'onExitFullscreen') {
       if (!mounted) {
@@ -103,9 +96,6 @@ class _KinescopeOfflinePlayerState extends State<KinescopeOfflinePlayer> {
       }
       setState(() => _isFullscreen = false);
       applyKinescopeAndroidFullscreenUi(fullscreen: false);
-      if (defaultTargetPlatform == TargetPlatform.iOS) {
-        await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      }
       widget.onFullscreenChanged?.call(false);
       widget.parameters.onExitFullScreen?.call();
     } else if (call.method == 'onEnterPictureInPicture') {
@@ -127,7 +117,6 @@ class _KinescopeOfflinePlayerState extends State<KinescopeOfflinePlayer> {
       // iOS: the flag was stale (a fullscreen event from another player).
       // Back pops the route instead of doing nothing. Android returns null.
       _isFullscreen = false;
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       return false;
     }
     return true;
@@ -163,9 +152,6 @@ class _KinescopeOfflinePlayerState extends State<KinescopeOfflinePlayer> {
   Future<void> _preparePlatformViewPop() async {
     if (_isFullscreen) {
       applyKinescopeAndroidFullscreenUi(fullscreen: false);
-      if (defaultTargetPlatform == TargetPlatform.iOS) {
-        await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      }
       _isFullscreen = false;
     }
     await _methodChannel.invokeMethod<void>(

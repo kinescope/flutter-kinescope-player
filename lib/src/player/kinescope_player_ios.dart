@@ -99,14 +99,14 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
         return;
       }
       parameters.onEnterFullScreen?.call();
+      // The status bar is KinescopeSDK's: its fullscreen controller hides it.
+      // Changing it from Flutter here made it flash during the fullscreen turn.
       setState(() => _isFullscreen = true);
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     } else if (call.method == 'onExitFullscreen') {
       if (!mounted) {
         return;
       }
       setState(() => _isFullscreen = false);
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       parameters.onExitFullScreen?.call();
     }
   }
@@ -266,14 +266,10 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
 
   Future<void> _resetFullscreenFlag() async {
     _isFullscreen = false;
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
   Future<void> _preparePlatformViewPop() async {
-    if (_isFullscreen) {
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      _isFullscreen = false;
-    }
+    _isFullscreen = false;
     final playerId = _playerId;
     if (playerId != null) {
       await Future.wait([
@@ -285,9 +281,6 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
 
   @override
   void dispose() {
-    if (_isFullscreen) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    }
     _playerEventsSubscription?.cancel();
     _methodChannel.setMethodCallHandler(null);
     final playerId = _playerId;
