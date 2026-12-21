@@ -77,3 +77,6 @@ pubspec.lock
 !**/ios/**/default.mode2v3
 !**/ios/**/default.pbxuser
 !**/ios/**/default.perspectivev3
+
+# Swift Package Manager state created by Xcode
+.swiftpm/
