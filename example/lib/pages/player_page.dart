@@ -42,7 +42,6 @@ class _PlayerPageState extends State<PlayerPage> {
       parameters: PlayerParameters(
         autoplay: true,
         texttrack: true,
-        fullscreenOnRotate: true,
         accentColor: const Color(0xFFFF5722),
         watermark: const WatermarkParameters(
           mode: 'random',

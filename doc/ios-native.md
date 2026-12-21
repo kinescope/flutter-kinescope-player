@@ -184,7 +184,17 @@ override func application(
 
 It returns the top view controller's orientations within the ones in `Info.plist`. Outside fullscreen the top controller is the Flutter view controller, so `SystemChrome.setPreferredOrientations` keeps working. Without it a landscape video turns over the page but the window stays upright, and the video is sideways in fullscreen and after it. If the app has no such method, the plugin also tries to add one at start, but adding it in `AppDelegate` is the reliable way.
 
-`Info.plist` must allow landscape (`UIInterfaceOrientationLandscapeLeft` / `Right`) for landscape fullscreen. Fullscreen is presented over the app's screens, so the Flutter navigation stack under it stays as it is. If Flutter removed or rebuilt the player while it was in fullscreen, the plugin moves the picture to the player now on screen when fullscreen closes, or pauses.
+`Info.plist` must allow landscape (`UIInterfaceOrientationLandscapeLeft` / `Right`) for landscape fullscreen.
+
+Keep the Flutter screens portrait, as the KinescopeSDK example does with its screens:
+
+```dart
+if (defaultTargetPlatform == TargetPlatform.iOS) {
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+}
+```
+
+Fullscreen still turns to landscape: its own controller allows landscape, and the `AppDelegate` method above lets it decide. If the Flutter page itself may rotate, turning the phone rotates the page with a small player instead of opening fullscreen, and fullscreen does not close when the phone turns back upright. With the screen-rotation lock on the phone everything looks right, which hides the problem. Fullscreen is presented over the app's screens, so the Flutter navigation stack under it stays as it is. If Flutter removed or rebuilt the player while it was in fullscreen, the plugin moves the picture to the player now on screen when fullscreen closes, or pauses.
 
 ### Poster, "…" buttons, subtitles, caption search (1.0.7)
 
