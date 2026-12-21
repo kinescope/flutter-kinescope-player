@@ -28,7 +28,7 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     /// needs this to turn the window for a landscape video, as in the KinescopeSDK example app.
     ///
     /// ```swift
-    /// func application(_ application: UIApplication,
+    /// override func application(_ application: UIApplication,
     ///                  supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
     ///     FlutterKinescopeSdkPlugin.supportedInterfaceOrientations(for: window)
     /// }

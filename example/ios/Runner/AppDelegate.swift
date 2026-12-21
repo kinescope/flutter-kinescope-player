@@ -18,7 +18,7 @@ import flutter_kinescope_sdk
   // KinescopeSDK fullscreen turns the window for a landscape video from its own controller,
   // presented over full screen. UIKit lets it do that only through the app mask, as in the
   // KinescopeSDK example: return the top view controller's orientations.
-  func application(
+  override func application(
     _ application: UIApplication,
     supportedInterfaceOrientationsFor window: UIWindow?
   ) -> UIInterfaceOrientationMask {

@@ -174,7 +174,7 @@ The turn needs the app's orientation mask to follow the top view controller, as 
 import flutter_kinescope_sdk
 
 // inside class AppDelegate: FlutterAppDelegate
-func application(
+override func application(
   _ application: UIApplication,
   supportedInterfaceOrientationsFor window: UIWindow?
 ) -> UIInterfaceOrientationMask {
