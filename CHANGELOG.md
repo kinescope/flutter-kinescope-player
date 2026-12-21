@@ -3,57 +3,68 @@
 
 ## 0.2.8
 
-iOS player updated to **ios-kinescope-player 1.0.8** (`KinescopeSDK`). Android is unchanged.
+iOS player updated to **ios-kinescope-player 1.0.8** (`KinescopeSDK`); 0.2.7 shipped 1.0.5. Android is the same as in 0.2.7 (kotlin-kinescope-player 0.1.23).
 
-### iOS
+### Upgrade notes (iOS)
 
-**KinescopeSDK 1.0.8**
+- **Poster is off by default.** The player stays black until the first frame. Pass `showPoster: true` to show the video's poster as before
+- **`AppDelegate`:** add `application(_:supportedInterfaceOrientationsFor:)` returning `FlutterKinescopeSdkPlugin.supportedInterfaceOrientations(for: window)`. Without it the window does not turn to landscape in fullscreen and the video stays sideways. The plugin adds the method at start when the app has none of its own
+- **Portrait Flutter screens:** `SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])` on iOS. Fullscreen turns to landscape by itself; a page that rotates on its own turns with a small player instead of opening fullscreen
+- **`Info.plist`:** `UIViewControllerBasedStatusBarAppearance` = `true`, so fullscreen can hide the status bar
+- **Picture-in-Picture:** besides `audio` in `UIBackgroundModes`, the app sets the `playback` audio session at launch (`allowsBackgroundPlayback` or `nowPlaying` do it too)
+- **CocoaPods:** the plugin requires `KinescopeSDK` 1.0.8 or newer. Add `pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.8'` to the Podfile. Swift Package Manager needs nothing
 
-- Turning the phone to landscape over the Flutter page (kept portrait) opens fullscreen with the same turn animation as the fullscreen button
-- Leaving fullscreen: the video turns, shrinks and moves to its place in one motion, waiting until Flutter has laid the page out (no jump at the end, no float up from the middle of the screen)
-- Captions are hidden while fullscreen opens and closes and fade in once the player has landed
-- The home indicator is asked hidden as soon as fullscreen opens and after every turn
+All steps with code: `doc/ios-native.md`.
 
-**KinescopeSDK 1.0.7**
+### New API (iOS)
 
-- Fullscreen animates: the video grows from its place and shrinks back, turning a quarter for a landscape video; it is presented over the app's screens, so the Flutter navigation stack stays as it is
-- Subtitle track names in the device language; captions scale with the player and are larger in fullscreen; a malformed subtitle track no longer drops the whole list
-- The next video loaded into the same player stays black until its first frame (no flash of the old picture)
-- Faster start; the FairPlay certificate is fetched once per app run
-- Fixes: no black flash or crash on leaving fullscreen, rotation no longer breaks the fullscreen picture, the "…" buttons stay open while you pick one, the replay button survives fullscreen at the end, controls hide when playback starts from code, the watermark and control gradients follow the player when it is resized
+`KinescopePlayerController` (Android and Web do nothing and return empty values):
 
-**New in `PlayerParameters` (iOS)**
+- `setPlaybackRate()` / `getPlaybackRate()`: playback speed from code
+- `getQualities()` / `getQuality()` / `setQuality()`: `auto`, renditions (`1080p`, `720p`…), `audio`
+- `getAudioTracks()` / `setAudioTrack()`
+- `getSubtitles()` / `getSelectedSubtitle()` / `enableSubtitles()` / `disableSubtitles()`
+- `reloadSubtitles()`: loads the subtitle list again without restarting the video, returns track titles
 
-- `showPoster`: the video's poster (preview) before the picture. **Off by default** in the plugin: the player stays black until the first frame; `showPoster: true` brings the poster back
+### New in `PlayerParameters` (iOS)
+
+- `showPoster`: the video's poster before the picture (default `false`)
 - `showPosterOnVideoChange`: the next video's poster while it loads after `load()`
 - `animateFullscreen`: `false` switches fullscreen without animation
-- `optionsCollapseTimeout`: how long the buttons behind "…" stay open (default 5 s, `Duration.zero` keeps them open)
-- `onCaptionSearchOpened`, `onCaptionSearchClosed`
 - `controlsHideTimeout`: how long the controls stay during playback (default 3 s, `Duration.zero` keeps them until a tap)
+- `optionsCollapseTimeout`: how long the buttons behind "…" stay open (default 5 s, `Duration.zero` keeps them open)
 - `keyboardShortcuts`: `false` turns off space and arrows from a hardware keyboard
 - `maxVideoHeight`: preferred top quality, for example `720`
+- `onCaptionSearchOpened`, `onCaptionSearchClosed`
 - `speedbtn` now applies on iOS: `false` hides the speed row in settings
 
-**New API**
+### Changed (iOS)
 
-- `KinescopePlayerController` (iOS; Android and Web do nothing and return empty values): `setPlaybackRate()` / `getPlaybackRate()`, `getQualities()` / `getQuality()` / `setQuality()`, `getAudioTracks()` / `setAudioTrack()`, `getSubtitles()` / `getSelectedSubtitle()` / `enableSubtitles()` / `disableSubtitles()`
-- `KinescopePlayerController.reloadSubtitles()`: loads the subtitle list again without restarting the video, returns track titles (iOS; an empty list on Android and Web)
+- Fullscreen animates: the video grows from its place and shrinks back, turning a quarter for a landscape video. Turning the phone to landscape plays the same animation as the fullscreen button
+- Leaving fullscreen: the video turns, shrinks and moves to its place in one motion, after Flutter has laid the page out (no black screen, no jump, no float up from the middle)
+- Fullscreen is presented over the app's screens: the Flutter navigation stack stays as it is
+- Captions are hidden while fullscreen opens and closes; track names are in the device language; captions scale with the player and are larger in fullscreen
+- The status bar and the home indicator are hidden in fullscreen; the plugin no longer changes the status bar from Flutter on iOS
+- The next video loaded into the same player stays black until its first frame (no flash of the old picture)
+- Faster start; the FairPlay certificate is fetched once per app run
 
-**Fixes**
+### Fixed (iOS)
 
+- The fullscreen picture of a landscape video stayed sideways, and the inline player came back turned a quarter after leaving fullscreen
 - Fullscreen closed after Flutter removed or rebuilt the player: the picture moves to the player now on screen, or playback pauses
-- The fullscreen turn of a landscape video stayed sideways in a Flutter app: the window did not switch to landscape. Like the KinescopeSDK example, the app orientation mask has to follow the top view controller. **Add to `ios/Runner/AppDelegate.swift`:** `application(_:supportedInterfaceOrientationsFor:)` returning `FlutterKinescopeSdkPlugin.supportedInterfaceOrientations(for: window)` (see `doc/ios-native.md`). The example app does; the plugin also tries to add it at start when the app has none
-- Keep the Flutter screens portrait on iOS (`SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])`), as the KinescopeSDK example does: otherwise, with rotation unlocked, turning the phone rotated the page instead of opening fullscreen, and fullscreen did not close when the phone turned back. The example app does this on iOS
-- The status bar showed up on and off in fullscreen and during the turn: the example `Info.plist` had `UIViewControllerBasedStatusBarAppearance` = `false`, so the KinescopeSDK fullscreen controller could not hide it. Set it to `true` in the app (see `doc/ios-native.md`); the example does
-- The status bar flashed when fullscreen opened: the plugin changed it from Flutter (`SystemChrome.setEnabledSystemUIMode`) while KinescopeSDK hid it in its fullscreen controller. The plugin no longer touches the status bar on iOS (those calls are no-ops on iOS 27 anyway)
-- Leaving fullscreen with a landscape video left the inline player turned a quarter and sized for landscape (KinescopeSDK 1.0.7 returns the view with its rotation when the Flutter page relaid out meanwhile). The plugin puts it back upright and fills the platform view
-- The white home indicator stayed over the video in fullscreen: iOS took the setting from the `FlutterViewController` under the fullscreen screen. The plugin asks the Flutter engine to hide it while a player is in fullscreen and shows it again after
-- The PiP button did nothing in the example: iOS starts PiP only with the `playback` audio session. The example `AppDelegate` sets it at launch, as the KinescopeSDK example does; `doc/ios-native.md` shows how
-- CocoaPods: the plugin now requires `KinescopeSDK` 1.0.8 or newer. Without the `:git` line in the Podfile, `pod install` stops with a clear version error instead of building the old Trunk version and failing with `Cannot find 'KinescopeApiHelper' in scope`
+- No black flash or crash on leaving fullscreen; rotation no longer breaks the fullscreen picture
+- The "…" buttons stay open while you pick one; the replay button survives fullscreen at the end; controls hide when playback starts from code
+- A malformed subtitle track no longer drops the whole list
+- CocoaPods without the `:git` line stopped with `Cannot find 'KinescopeApiHelper' in scope`: `pod install` now stops with a clear version error
 
-**Install**
+### Example app
 
-- Swift Package Manager is recommended. With CocoaPods: `pod 'KinescopeSDK', :git => 'https://github.com/kinescope/ios-kinescope-player.git', :tag => '1.0.8'`
+- iOS: portrait screens, `AppDelegate` with the orientation method and the `playback` audio session (PiP works), `UIViewControllerBasedStatusBarAppearance` = `true`
+
+### Docs
+
+- `doc/ios-native.md`: setup for fullscreen, status bar and PiP; new parameters and controller methods with their KinescopeSDK counterparts
+- `doc/api.md`: new methods and parameters in the shared tables
 
 ## 0.2.7
 
