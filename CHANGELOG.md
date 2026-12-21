@@ -35,6 +35,7 @@ iOS player updated to **ios-kinescope-player 1.0.7** (`KinescopeSDK`). Android i
 - The status bar showed up on and off in fullscreen and during the turn: the example `Info.plist` had `UIViewControllerBasedStatusBarAppearance` = `false`, so the KinescopeSDK fullscreen controller could not hide it. Set it to `true` in the app (see `doc/ios-native.md`); the example does
 - The status bar flashed when fullscreen opened: the plugin changed it from Flutter (`SystemChrome.setEnabledSystemUIMode`) while KinescopeSDK hid it in its fullscreen controller. The plugin no longer touches the status bar on iOS (those calls are no-ops on iOS 27 anyway)
 - Leaving fullscreen with a landscape video left the inline player turned a quarter and sized for landscape (KinescopeSDK 1.0.7 returns the view with its rotation when the Flutter page relaid out meanwhile). The plugin puts it back upright and fills the platform view
+- The white home indicator stayed over the video in fullscreen: iOS took the setting from the `FlutterViewController` under the fullscreen screen. The plugin asks the Flutter engine to hide it while a player is in fullscreen and shows it again after
 - CocoaPods: the plugin now requires `KinescopeSDK` 1.0.7 or newer. Without the `:git` line in the Podfile, `pod install` stops with a clear version error instead of building the old Trunk version and failing with `Cannot find 'KinescopeApiHelper' in scope`
 
 **Install**

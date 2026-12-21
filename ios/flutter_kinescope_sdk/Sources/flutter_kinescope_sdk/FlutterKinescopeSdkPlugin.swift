@@ -14,6 +14,7 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     private var fullscreenStates: [Int: Bool] = [:]
     private var offlineSessions: [String: KinescopeIosOfflineSession] = [:]
     private var offlineFullscreen: [String: Bool] = [:]
+    private var homeIndicatorHidden = false
     private var apiKey: String?
     private var referer = "https://kinescope.io/"
     private var endpoint = "https://kinescope.io/"
@@ -396,6 +397,19 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             )
         }
         offlineFullscreen = offlineFullscreen.filter { liveOffline.contains($0.key) }
+
+        let anyFullscreen = fullscreenStates.values.contains(true) || offlineFullscreen.values.contains(true)
+        if anyFullscreen != homeIndicatorHidden {
+            homeIndicatorHidden = anyFullscreen
+            Self.setFlutterHomeIndicatorHidden(anyFullscreen)
+        }
+    }
+
+    /// Fullscreen is presented over the Flutter screen, and iOS takes the home indicator setting from the
+    /// FlutterViewController under it, which keeps the indicator on. The engine hides it on this notification.
+    private static func setFlutterHomeIndicatorHidden(_ hidden: Bool) {
+        let name = hidden ? "FlutterViewControllerHideHomeIndicator" : "FlutterViewControllerShowHomeIndicator"
+        NotificationCenter.default.post(name: Notification.Name(name), object: nil)
     }
 }
 
