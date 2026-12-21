@@ -100,8 +100,6 @@ class _KinescopePlayerIosState extends State<KinescopePlayerIos> {
         return;
       }
       parameters.onEnterFullScreen?.call();
-      // The status bar is KinescopeSDK's: its fullscreen controller hides it.
-      // Changing it from Flutter here made it flash during the fullscreen turn.
       setState(() => _isFullscreen = true);
     } else if (call.method == 'onExitFullscreen') {
       if (!mounted) {

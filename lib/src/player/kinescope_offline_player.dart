@@ -87,7 +87,6 @@ class _KinescopeOfflinePlayerState extends State<KinescopeOfflinePlayer> {
           return;
         }
         setState(() => _isFullscreen = true);
-        // iOS: the status bar is KinescopeSDK's; changing it here made it flash.
         applyKinescopeAndroidFullscreenUi(fullscreen: true);
       });
     } else if (call.method == 'onExitFullscreen') {

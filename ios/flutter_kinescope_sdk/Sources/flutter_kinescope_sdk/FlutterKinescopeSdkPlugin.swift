@@ -24,16 +24,6 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     private var appliedEndpoint: String?
     private var appliedUserAgent: String?
 
-    /// The orientations for `application(_:supportedInterfaceOrientationsFor:)` in the app's
-    /// `AppDelegate`: the top view controller's ones within `Info.plist`. KinescopeSDK fullscreen
-    /// needs this to turn the window for a landscape video, as in the KinescopeSDK example app.
-    ///
-    /// ```swift
-    /// override func application(_ application: UIApplication,
-    ///                  supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-    ///     FlutterKinescopeSdkPlugin.supportedInterfaceOrientations(for: window)
-    /// }
-    /// ```
     public static func supportedInterfaceOrientations(for window: UIWindow?) -> UIInterfaceOrientationMask {
         KinescopeOrientationBridge.mask(for: window)
     }
@@ -372,7 +362,6 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         Kinescope.shared.setConfig(
             KinescopeConfig(endpoint: endpoint, referer: referer, apiKey: apiKey, userAgent: userAgent)
         )
-        // 1.0.5+: setConfig keeps the downloaders and their delegates, nothing to re-attach.
     }
 
     func attachOffline(contentId: String, view: KinescopePlayerView) {
@@ -449,8 +438,6 @@ public class FlutterKinescopeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         }
     }
 
-    /// Fullscreen is presented over the Flutter screen, and iOS takes the home indicator setting from the
-    /// FlutterViewController under it, which keeps the indicator on. The engine hides it on this notification.
     private static func setFlutterHomeIndicatorHidden(_ hidden: Bool) {
         let name = hidden ? "FlutterViewControllerHideHomeIndicator" : "FlutterViewControllerShowHomeIndicator"
         NotificationCenter.default.post(name: Notification.Name(name), object: nil)
@@ -696,13 +683,6 @@ enum KinescopeIosWarmup {
     }
 }
 
-/// KinescopeSDK presents fullscreen with `.overFullScreen` and drives rotation from its
-/// fullscreen controller: the landscape turn animation keeps the window upright while the
-/// picture turns, then asks for landscape. UIKit lets a controller presented over full screen
-/// decide the orientation only through the app mask, so the SDK example returns the top
-/// controller's mask from `application(_:supportedInterfaceOrientationsFor:)`.
-/// `FlutterAppDelegate` does not, so the window stayed upright and the video sideways.
-/// The plugin adds that method to the app delegate when the app has none of its own.
 enum KinescopeOrientationBridge {
     private static var installed = false
 
@@ -713,7 +693,6 @@ enum KinescopeOrientationBridge {
         }
         installed = true
         let selector = #selector(UIApplicationDelegate.application(_:supportedInterfaceOrientationsFor:))
-        // The app decides itself: it should return the top controller's mask, see doc/ios-native.md.
         guard !delegate.responds(to: selector) else {
             kinescopeDebugLog("orientation: app delegate \(delegateClass) has its own supportedInterfaceOrientationsFor")
             return
@@ -725,14 +704,10 @@ enum KinescopeOrientationBridge {
             kinescopeDebugLog("orientation: could not add supportedInterfaceOrientationsFor to \(delegateClass)")
             return
         }
-        // UIApplication reads which optional methods its delegate has when the delegate is set.
         UIApplication.shared.delegate = delegate
         kinescopeDebugLog("orientation: added supportedInterfaceOrientationsFor to \(delegateClass)")
     }
 
-    /// The top controller's orientations within the ones the app declares in Info.plist.
-    /// Outside fullscreen that is the Flutter view controller, so `SystemChrome`
-    /// preferred orientations keep working.
     static func mask(for window: UIWindow?) -> UIInterfaceOrientationMask {
         let declared = declaredMask
         guard let root = window?.rootViewController else {
@@ -779,7 +754,6 @@ enum KinescopeOrientationBridge {
     }()
 }
 
-/// Debug builds only: shows in the `flutter run` output and the Xcode console.
 func kinescopeDebugLog(_ message: @autoclosure () -> String) {
     #if DEBUG
     NSLog("[KinescopeFlutter] %@", message())

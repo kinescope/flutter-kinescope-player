@@ -22,11 +22,6 @@ import 'package:flutter_kinescope_sdk/flutter_kinescope_sdk.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // iOS: app screens stay portrait, like the KinescopeSDK example app. Fullscreen of
-  // KinescopeSDK turns to landscape on its own (Info.plist still allows landscape,
-  // AppDelegate returns the top controller's orientations). If the Flutter page
-  // itself rotates, turning the phone rotates the page instead of opening
-  // fullscreen, and fullscreen does not close when the phone turns back.
   if (defaultTargetPlatform == TargetPlatform.iOS) {
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }

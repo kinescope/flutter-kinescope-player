@@ -45,24 +45,13 @@ struct KinescopeIosPlayerOptions {
     let hidesAttachments: Bool
     /// Keep the screen on while the player is on screen, playing or not.
     let keepScreenOn: Bool
-    // KinescopeSDK 1.0.7
-    /// `true`: the video's poster before the picture. Off by default in the plugin: the view stays black
-    /// until the first frame.
     let showsPoster: Bool
-    /// `true`: the next video's poster while it loads. `nil`: SDK default (black until the first frame).
     let showsPosterOnVideoChange: Bool?
-    /// `false`: fullscreen switches without animation. `nil`: SDK default (animated).
     let animatesFullscreen: Bool?
-    /// Fold-back delay of the buttons behind "…". `.keepOpen`: never fold back. `nil`: SDK default (5 s).
     let optionsCollapseTimeout: OptionsCollapse?
-    /// How long the controls stay on screen during playback. `.keepOpen`: never hidden on their own.
-    /// `nil`: SDK default (3 s).
     let controlsHideTimeout: OptionsCollapse?
-    /// Space and arrows on a hardware keyboard. `nil`: SDK default (on).
     let keyboardShortcuts: Bool?
-    /// `speedbtn`: `false` hides the speed row in the settings menu. `nil`: SDK default (shown).
     let showsPlaybackRateSetting: Bool?
-    /// Preferred top rendition height, for `setMaximumVideoHeight(_:)`. `nil`: no limit.
     let maxVideoHeight: CGFloat?
 
     enum OptionsCollapse {
@@ -433,8 +422,6 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         player?.isMuted = clamped == 0
     }
 
-    // MARK: Speed, quality, audio and subtitle tracks
-
     func setPlaybackRate(_ rate: Float) {
         player?.setSpeed(rate)
     }
@@ -527,10 +514,6 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         emitStatus("ended")
     }
 
-    // MARK: KinescopeSDK 1.0.7
-
-    /// Fullscreen closed while the inline view had left the screen (Flutter rebuilt or
-    /// removed the platform view). Move the picture to the view on screen now, or pause.
     func player(lostInlineContainerOf view: KinescopePlayerView) {
         if let current = playerView, current !== view, current.window != nil {
             player?.attach(view: current)
@@ -551,7 +534,6 @@ final class KinescopeIosPlayerSession: NSObject, KinescopeVideoPlayerDelegate {
         emit(["playerId": id, "type": "captionSearch", "open": false])
     }
 
-    /// Loads the subtitle list again without restarting the video. Track titles or an error.
     func reloadSubtitles(completion: @escaping (Result<[String], Error>) -> Void) {
         guard let player else {
             completion(.success([]))
@@ -685,10 +667,6 @@ enum KinescopeScreenAwake {
     }
 }
 
-/// KinescopeSDK 1.0.7 moves the same player view into fullscreen and turns a landscape
-/// video with a rotation transform. When the inline place it returns to is not where the
-/// SDK expects it (a Flutter platform view after the page relaid out), the view comes back
-/// still turned and sized for landscape. Put it back upright and fill the platform view.
 func kinescopeStraightenInlineView(_ view: UIView?) {
     DispatchQueue.main.async {
         guard let view, let container = view.superview else {
