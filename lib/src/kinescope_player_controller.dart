@@ -24,6 +24,7 @@ import 'package:flutter_kinescope_sdk/src/player/kinescope_player_navigation.dar
 /// The video is displayed in a Flutter app by creating a `KinescopePlayer` widget.
 class KinescopePlayerController {
   String _videoId;
+  Duration? _startPosition;
 
   /// Initial `KinescopePlayer` parameters.
   final PlayerParameters parameters;
@@ -39,6 +40,9 @@ class KinescopePlayerController {
 
   /// Currently playing video id
   String get videoId => _videoId;
+
+  /// Start position passed to the last [load], `null` when none was set.
+  Duration? get startPosition => _startPosition;
 
   /// StreamController for timeUpdate stream.
   final StreamController<KinescopePlayerTimeUpdate> timeUpdateController =
@@ -65,10 +69,19 @@ class KinescopePlayerController {
   }
 
   /// Loads the video as per the [videoId] provided.
-  void load(String videoId) {
+  ///
+  /// [startPosition]: where playback starts. The player opens the video right
+  /// there instead of loading the beginning and seeking, so switching videos
+  /// (DRM ones too) is faster. `null`: from the start, or [PlayerParameters.t].
+  /// Ignored for live. Android only for now; iOS and Web load from the start.
+  ///
+  /// The [status] stream gets [KinescopePlayerStatus.ready] once the video is
+  /// ready, also when it starts playing right away (then `playing` follows).
+  void load(String videoId, {Duration? startPosition}) {
     statusController.sink.add(KinescopePlayerStatus.unknown);
-    controllerProxy.loadVideo(videoId);
     _videoId = videoId;
+    _startPosition = startPosition;
+    controllerProxy.loadVideo(videoId, startPosition: startPosition);
   }
 
   /// Plays the video.
@@ -109,6 +122,22 @@ class KinescopePlayerController {
     }
   }
 
+  /// Sets the playback speed: `1.0` is normal, `1.5` one and a half times
+  /// faster, `0.5` half as fast. Values `<= 0` are ignored. The speed stays for
+  /// the next videos loaded with [load]. Android and iOS (the iOS settings
+  /// menu offers 0.25–2); does nothing on Web.
+  void setPlaybackRate(double rate) {
+    if (rate > 0 && rate.isFinite) {
+      controllerProxy.setPlaybackRate(rate);
+    }
+  }
+
+  /// Current playback speed. `1.0` on platforms that do not support it.
+  /// Android and iOS; `1.0` on Web.
+  Future<double> getPlaybackRate() {
+    return controllerProxy.getPlaybackRate();
+  }
+
   /// Mutes the player.
   void mute() {
     controllerProxy.mute();
@@ -141,20 +170,6 @@ class KinescopePlayerController {
   /// for example after subtitles were added in Kinescope. Returns the track
   /// titles. iOS only (KinescopeSDK 1.0.7+); an empty list on Android and Web.
   Future<List<String>> reloadSubtitles() => controllerProxy.reloadSubtitles();
-
-  /// Sets the playback speed: `1.0` is normal, for example `0.5`, `1.25`, `2.0`.
-  /// The settings menu offers 0.25–2. iOS only; does nothing on Android and Web.
-  void setPlaybackRate(double rate) {
-    if (rate > 0) {
-      controllerProxy.nativeCall('setPlaybackRate', {'rate': rate});
-    }
-  }
-
-  /// Current playback speed, `1.0` is normal. iOS only; `1.0` on Android and Web.
-  Future<double> getPlaybackRate() async {
-    final rate = await controllerProxy.nativeCall('getPlaybackRate');
-    return rate is num ? rate.toDouble() : 1.0;
-  }
 
   /// Qualities of the current video: `auto`, the renditions (`1080p`, `720p`…)
   /// and `audio` when the stream has one. Empty until the video loads.

@@ -4,6 +4,8 @@ package io.kinescope.flutter_kinescope_sdk
 
 import android.content.Context
 
+import android.graphics.Color
+
 import android.view.View
 
 import android.view.ViewGroup
@@ -146,6 +148,12 @@ class KinescopePlayerPlatformView(
 
 
     init {
+
+        // Black until the player view draws its first frame (new player or a view
+        // recreated for DRM); otherwise the page behind showed through. Not with `transparent`.
+        if (!registry.get(playerId).kinescopePlayerOptions.transparent) {
+            container.setBackgroundColor(Color.BLACK)
+        }
 
         container.addView(
 

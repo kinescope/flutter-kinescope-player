@@ -50,7 +50,7 @@ class KinescopeOfflinePlayerPlatformView(
     onFullscreenChanged: (Boolean) -> Unit,
 ) : PlatformView {
 
-    private val fullscreenOnRotate = options?.get("fullscreenOnRotate") as? Boolean ?: false
+    private val fullscreenOnRotate = options?.get("fullscreenOnRotate") as? Boolean
 
     private val kinescopePlayer = KinescopeVideoPlayer(
         context.applicationContext,

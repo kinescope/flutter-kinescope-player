@@ -179,9 +179,11 @@ class FlutterKinescopeSdkPlugin :
                     val args = call.arguments as Map<*, *>
                     val playerId = (args["playerId"] as Number).toLong()
                     val videoId = args["videoId"] as String
+                    val startPositionMs = (args["startPositionMs"] as? Number)?.toLong()
                     playerRegistry.loadVideo(
                         playerId = playerId,
                         videoId = videoId,
+                        startPositionMs = startPositionMs,
                         onSuccess = { result.success(null) },
                         onFailed = { error ->
                             // 0.1.23: protected HLS (live DRM) needs Android 7.1+.
@@ -243,6 +245,20 @@ class FlutterKinescopeSdkPlugin :
                     val volume = (args["volume"] as Number).toFloat()
                     playerRegistry.get(playerId).exoPlayer?.volume = volume.coerceIn(0f, 1f)
                     result.success(null)
+                }
+
+                "setPlaybackRate" -> {
+                    val args = call.arguments as Map<*, *>
+                    val playerId = (args["playerId"] as Number).toLong()
+                    val rate = (args["rate"] as Number).toFloat()
+                    // Native setter: ignores <= 0, also applies to Cast; the Settings menu shows it.
+                    playerRegistry.get(playerId).setPlaybackSpeed(rate)
+                    result.success(null)
+                }
+
+                "getPlaybackRate" -> {
+                    val speed = playerRegistry.get(playerIdFrom(call.arguments)).getPlaybackSpeed()
+                    result.success(speed.toDouble())
                 }
 
                 "mute" -> {

@@ -69,6 +69,12 @@ class PlayerParameters {
   /// Android (kotlin-kinescope-player 0.1.5+) and iOS (KinescopeSDK 1.0.4+). Default is `true`.
   final bool? showDefaultPoster;
 
+  /// `false`: no poster at all — neither the video poster nor the default one.
+  /// The player stays black until the first frame, also when
+  /// `KinescopePlayerController.load` switches to another video.
+  /// Android: default is `true`. iOS (KinescopeSDK 1.0.7+): default is `false`.
+  final bool? showPoster;
+
   /// HTTP `Referer` for metadata / DRM requests when the video has **domain restrictions**.
   ///
   /// Android and iOS: applied before `loadVideo` (iOS sets it on `KinescopeConfig`).
@@ -80,9 +86,9 @@ class PlayerParameters {
   /// Enter fullscreen when the device is turned to landscape (landscape videos only)
   /// and exit when it is turned back to portrait. Respects the system auto-rotate lock.
   ///
-  /// Android (kotlin-kinescope-player 0.1.21+): default is `false`.
-  /// iOS: `true` opens fullscreen on landscape whether or not the fullscreen
-  /// button is shown, `false` turns rotation off; unset follows the button.
+  /// Android and iOS: `null` (default) — only while the fullscreen button is
+  /// shown; `true` — whether or not the button is shown; `false` — never.
+  /// Turning back to portrait always leaves fullscreen.
   final bool? fullscreenOnRotate;
 
   /// Live: built-in cover until a scheduled broadcast starts.
@@ -114,6 +120,13 @@ class PlayerParameters {
 
   /// CC button. By default it is shown only when [texttrack] is `true`.
   final bool? showSubtitlesButton;
+
+  /// How long the controls (seek bar, time, buttons) stay on screen after the
+  /// last touch while the video plays. `null`: 3 seconds. [Duration.zero]: never
+  /// hide on their own. Before the first play and on pause they stay visible.
+  ///
+  /// Android and iOS.
+  final Duration? controlsHideTimeout;
 
   /// Keep the sound playing when the app goes to the background.
   ///
@@ -147,13 +160,6 @@ class PlayerParameters {
   /// iOS only. Without it iOS keeps the screen on only while video is playing.
   final bool? keepScreenOn;
 
-  /// The video's poster (preview image) before the picture. Default is
-  /// `false`: no poster, neither the video's own nor the built-in one; the
-  /// view stays black until the first frame. `true` shows it.
-  ///
-  /// iOS only (KinescopeSDK 1.0.7+).
-  final bool? showPoster;
-
   /// When `controller.load()` puts the next video into the same player:
   /// `true` shows the new video's poster while it loads, `false` (default)
   /// keeps the view black until its first frame.
@@ -175,13 +181,6 @@ class PlayerParameters {
   ///
   /// iOS only (KinescopeSDK 1.0.7+).
   final Duration? optionsCollapseTimeout;
-
-  /// How long the controls stay on screen during playback without a tap.
-  /// Default is 3 seconds. [Duration.zero] keeps them on screen until a tap
-  /// hides them. On pause the controls stay anyway.
-  ///
-  /// iOS only.
-  final Duration? controlsHideTimeout;
 
   /// Hardware keyboard (iPad, Mac, a keyboard paired with an iPhone): space
   /// plays or pauses, the left and right arrows seek 10 seconds. Default is
@@ -218,6 +217,7 @@ class PlayerParameters {
     this.baseUrl,
     this.drmAuthToken,
     this.showDefaultPoster,
+    this.showPoster,
     this.referer,
     this.fullscreenOnRotate,
     this.showLiveAwaitingCover,
@@ -229,16 +229,15 @@ class PlayerParameters {
     this.showFullscreenButton,
     this.showChaptersButton,
     this.showSubtitlesButton,
+    this.controlsHideTimeout,
     this.allowsBackgroundPlayback,
     this.nowPlaying,
     this.defaultPosterAsset,
     this.liveAwaitingCoverAsset,
     this.keepScreenOn,
-    this.showPoster,
     this.showPosterOnVideoChange,
     this.animateFullscreen,
     this.optionsCollapseTimeout,
-    this.controlsHideTimeout,
     this.keyboardShortcuts,
     this.maxVideoHeight,
     this.disableFiles,

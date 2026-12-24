@@ -92,10 +92,16 @@ class KinescopeAndroidBridge {
     return _methodChannel.invokeMethod<void>('disposePlayer', playerId);
   }
 
-  Future<void> loadVideo(int playerId, String videoId) {
+  Future<void> loadVideo(
+    int playerId,
+    String videoId, {
+    Duration? startPosition,
+  }) {
     return _methodChannel.invokeMethod<void>('loadVideo', {
       'playerId': playerId,
       'videoId': videoId,
+      if (startPosition != null)
+        'startPositionMs': startPosition.inMilliseconds,
     });
   }
 
@@ -139,6 +145,21 @@ class KinescopeAndroidBridge {
       'playerId': playerId,
       'volume': volume,
     });
+  }
+
+  Future<void> setPlaybackRate(int playerId, double rate) {
+    return _methodChannel.invokeMethod<void>('setPlaybackRate', {
+      'playerId': playerId,
+      'rate': rate,
+    });
+  }
+
+  Future<double> getPlaybackRate(int playerId) async {
+    final rate = await _methodChannel.invokeMethod<double>(
+      'getPlaybackRate',
+      playerId,
+    );
+    return rate ?? 1.0;
   }
 
   Future<void> mute(int playerId) {

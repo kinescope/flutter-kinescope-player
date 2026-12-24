@@ -47,7 +47,7 @@ class KinescopeFullscreenController(
      * Enter fullscreen when a landscape video's device is turned to landscape and exit when
      * turned back to portrait (kotlin-kinescope-player 0.1.21+). Off by default.
      */
-    var fullscreenOnRotate: Boolean = false
+    var fullscreenOnRotate: Boolean? = null
         set(value) {
             field = value
             orientationController?.fullscreenOnRotate = value

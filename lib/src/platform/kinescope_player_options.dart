@@ -42,6 +42,10 @@ Map<String, dynamic> kinescopePlayerOptionsMap(
     options['showDefaultPoster'] = parameters.showDefaultPoster;
   }
 
+  if (parameters.showPoster != null) {
+    options['showPoster'] = parameters.showPoster;
+  }
+
   final referer = parameters.referer?.trim();
   if (referer != null && referer.isNotEmpty) {
     options['referer'] = referer;
@@ -115,6 +119,11 @@ Map<String, dynamic> kinescopePlayerOptionsMap(
       if (watermarkColor != null && watermarkColor.isNotEmpty)
         'color': watermarkColor,
     };
+  }
+
+  final controlsHideTimeout = parameters.controlsHideTimeout;
+  if (controlsHideTimeout != null && !controlsHideTimeout.isNegative) {
+    options['controlsHideTimeoutMs'] = controlsHideTimeout.inMilliseconds;
   }
 
   final accentColor = parameters.accentColor;

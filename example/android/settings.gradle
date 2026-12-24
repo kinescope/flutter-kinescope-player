@@ -15,6 +15,19 @@ pluginManagement {
         gradlePluginPortal()
         maven { url "https://jitpack.io" }
     }
+
+    // Local kotlin-kinescope-player (below) declares its own plugin versions:
+    // align them with this build (Kotlin 2.1.0) and give the publish plugin a version.
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "org.jetbrains.kotlin.plugin.serialization") {
+                useVersion("2.1.0")
+            }
+            if (requested.id.id == "com.vanniktech.maven.publish") {
+                useVersion("0.30.0")
+            }
+        }
+    }
 }
 
 plugins {
@@ -24,3 +37,18 @@ plugins {
 }
 
 include ":app"
+
+// Local kotlin-kinescope-player sources instead of the Maven artifact, for testing native
+// changes without publishing. In local.properties (not committed):
+//   kinescope.player.dir=A:/kotlin-kinescope-player/kotlin-kinescope-player
+// Remove the line to go back to the Maven version.
+def localProperties = new Properties()
+def localPropertiesFile = file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+def kinescopePlayerDir = localProperties.getProperty("kinescope.player.dir")
+if (kinescopePlayerDir != null && file(kinescopePlayerDir).exists()) {
+    include ":kotlin-kinescope-player"
+    project(":kotlin-kinescope-player").projectDir = file(kinescopePlayerDir)
+}
