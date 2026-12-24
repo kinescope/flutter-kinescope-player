@@ -128,14 +128,21 @@ class _KinescopeAndroidPopGuardState extends State<KinescopeAndroidPopGuard> {
   }
 }
 
+/// [transparent]: `PlayerParameters.transparent` — no black backdrop.
 Widget kinescopeAndroidPlayerHost({
   required bool isFullscreen,
   required bool isPictureInPicture,
   required double aspectRatio,
   required Widget androidView,
+  bool transparent = false,
 }) {
+  // Black behind the platform view: a hybrid-composition view draws nothing for
+  // its first frames (new player, view recreated for a DRM video), and the page
+  // background (often white) flashed through before the native black backdrop.
   return AspectRatio(
     aspectRatio: aspectRatio,
-    child: androidView,
+    child: transparent
+        ? androidView
+        : ColoredBox(color: const Color(0xFF000000), child: androidView),
   );
 }

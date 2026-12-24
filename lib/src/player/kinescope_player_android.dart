@@ -81,6 +81,7 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
 
     widget.controller.controllerProxy
       ..setLoadVideoCallback(_proxyLoadVideo)
+      ..setLoadVideoAtCallback(_proxyLoadVideoAt)
       ..setPlayCallback(_proxyPlay)
       ..setPauseCallback(_proxyPause)
       ..setStopCallback(_proxyStop)
@@ -92,18 +93,29 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
       ..setUnuteCallback(_proxyUnmute)
       ..setEnterFullscreenCallback(_proxyEnterFullscreen)
       ..setExitFullscreenCallback(_proxyExitFullscreen)
-      ..setIsFullscreenCallback(() => _isFullscreen);
+      ..setIsFullscreenCallback(() => _isFullscreen)
+      ..setSetPlaybackRateCallback(_proxySetPlaybackRate)
+      ..setGetPlaybackRateCallback(_proxyGetPlaybackRate);
 
-    await _loadVideo(playerId, widget.controller.videoId);
+    // `load(id, startPosition:)` may have been called before the player existed.
+    await _loadVideo(
+      playerId,
+      widget.controller.videoId,
+      startPosition: widget.controller.startPosition,
+    );
     if (mounted) {
       setState(() => _viewReady = true);
     }
   }
 
   /// Loads a video and reports failures to [KinescopePlayerController.errors].
-  Future<void> _loadVideo(int playerId, String videoId) async {
+  Future<void> _loadVideo(
+    int playerId,
+    String videoId, {
+    Duration? startPosition,
+  }) async {
     try {
-      await _bridge.loadVideo(playerId, videoId);
+      await _bridge.loadVideo(playerId, videoId, startPosition: startPosition);
     } on PlatformException catch (error) {
       if (mounted && !widget.controller.errorController.isClosed) {
         widget.controller.errorController.add(
@@ -171,12 +183,16 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
     }
   }
 
-  void _proxyLoadVideo(String videoId) {
+  void _proxyLoadVideo(String videoId) => _proxyLoadVideoAt(videoId, null);
+
+  void _proxyLoadVideoAt(String videoId, Duration? startPosition) {
     final playerId = _playerId;
     if (playerId == null) {
+      // The first load in _initializePlayer reads the controller's video id
+      // and start position.
       return;
     }
-    unawaited(_loadVideo(playerId, videoId));
+    unawaited(_loadVideo(playerId, videoId, startPosition: startPosition));
   }
 
   void _proxyPlay() {
@@ -233,6 +249,22 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
       return;
     }
     _bridge.setVolume(playerId, value);
+  }
+
+  void _proxySetPlaybackRate(double rate) {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return;
+    }
+    _bridge.setPlaybackRate(playerId, rate);
+  }
+
+  Future<double> _proxyGetPlaybackRate() {
+    final playerId = _playerId;
+    if (playerId == null) {
+      return Future.value(1);
+    }
+    return _bridge.getPlaybackRate(playerId);
   }
 
   void _proxyMute() {
@@ -335,6 +367,7 @@ class _KinescopePlayerAndroidState extends State<KinescopePlayerAndroid> {
       isPictureInPicture: false,
       aspectRatio: widget.aspectRatio,
       androidView: androidView,
+      transparent: widget.controller.parameters.transparent ?? false,
     );
   }
 }

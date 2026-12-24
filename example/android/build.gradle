@@ -14,6 +14,18 @@ subprojects {
     project.evaluationDependsOn(':app')
 }
 
+// Local kotlin-kinescope-player sources (see settings.gradle): the plugin's Maven
+// dependency is replaced by the :kotlin-kinescope-player project.
+if (findProject(':kotlin-kinescope-player') != null) {
+    subprojects {
+        configurations.configureEach {
+            resolutionStrategy.dependencySubstitution {
+                substitute module('io.kinescope:kotlin-kinescope-player') using project(':kotlin-kinescope-player')
+            }
+        }
+    }
+}
+
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
 }

@@ -1,6 +1,6 @@
 # Android — native player
 
-Native side of the SDK: [`kotlin-kinescope-player` **0.1.23**](https://github.com/kinescope/kotlin-kinescope-player) via hybrid-composition `PlatformView`.
+Native side of the SDK: [`kotlin-kinescope-player` **0.1.24**](https://github.com/kinescope/kotlin-kinescope-player) via hybrid-composition `PlatformView`.
 
 ← [Home](../README.md) · [iOS (native)](ios-native.md) · [Web (embed)](embed-webview.md) · [Shared API](api.md)
 
@@ -61,7 +61,7 @@ Builds need **JDK 17** (`flutter config --jdk-dir=…` or `org.gradle.java.home`
 Since 0.1.22 the native Shorts feed is a separate artifact (`kotlin-kinescope-shorts`). The plugin does not use it and does not add it. If your app uses Shorts directly, add it in your app module:
 
 ```groovy
-implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.23'
+implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.24'
 ```
 
 ---
@@ -107,6 +107,19 @@ KinescopePlayer(
 
 On Android the widget uses hybrid composition and a pop guard: **Back** exits fullscreen / hides the surface first, then pops the route — no leftover video frame.
 
+### Switching videos
+
+```dart
+controller.load(
+  'nextVideoId',
+  startPosition: const Duration(minutes: 2, seconds: 30), // optional
+);
+```
+
+- `startPosition` — where playback starts. The player opens the video right there instead of loading the beginning and seeking, so switching (DRM videos too) is faster. Without it: from the start, or `PlayerParameters.t`. Ignored for live.
+- `status` after `load`: `unknown` → `waiting` → **`ready`** → `playing` (with autoplay) or stays `ready`. `ready` comes once per `load`, also when the video starts playing right away — wait for it to hide your own loading overlay.
+- **Keep one player and call `load`** for the next video (a playlist, next lesson). Do not rebuild `KinescopePlayer` with a new controller or a new `key` per video: that creates a new native player, waits for the video metadata, then creates a new view — a visible pause that depends on the network. With `load` the player and its view stay, only the new video is fetched, and the playback speed is kept.
+
 ---
 
 ## PlayerParameters on Android
@@ -132,8 +145,9 @@ On Android the widget uses hybrid composition and a pop guard: **Back** exits fu
 | `drmAuthToken` | Authorization Backend token for DRM |
 | `referer` | HTTP `Referer` for domain restrictions |
 | `showDefaultPoster` | `false` — no built-in poster when the video has none |
+| `showPoster` | `false` — no poster at all, black until the first frame (e.g. a playlist switched with `load`) |
 | `watermark` | Watermark over the video — see [Watermark](#watermark) |
-| `accentColor`, `show*Button`, `showSeekBar`, `showTime` | Chrome customization — see [UI customization](#ui-customization) |
+| `accentColor`, `show*Button`, `showSeekBar`, `showTime`, `controlsHideTimeout` | Chrome customization — see [UI customization](#ui-customization) |
 | `fullscreenOnRotate` | Fullscreen on device rotation — see [Fullscreen](#fullscreen) |
 | `onEnterFullScreen`, `onExitFullScreen`, `onEnterPictureInPicture`, `onExitPictureInPicture` | Callbacks |
 
@@ -155,13 +169,15 @@ final inFullscreen = controller.isFullscreen;
 
 ### On rotation
 
-```dart
-parameters: const PlayerParameters(
-  fullscreenOnRotate: true, // landscape video + device turned to landscape → fullscreen
-),
-```
+A landscape video opens in fullscreen when the device is turned to landscape, and leaves it when turned back to portrait.
 
-Off by default. Turning back to portrait leaves fullscreen. Portrait videos and PiP are ignored; the system auto-rotate lock is respected. Works for `KinescopeOfflinePlayer` too.
+| `fullscreenOnRotate` | Rotate to fullscreen |
+| --- | --- |
+| not set (default) | Only while the fullscreen button is shown |
+| `true` | Always, even with `showFullscreenButton: false` / `controls: false` |
+| `false` | Never |
+
+Turning back to portrait always leaves fullscreen. Portrait videos and PiP are ignored; the system auto-rotate lock is respected. The window rotates with a crossfade, and a portrait video fades in when it switches between the inline and the fullscreen view. Works for `KinescopeOfflinePlayer` too.
 
 In fullscreen the orientation follows the video: portrait videos stay portrait.
 
@@ -189,6 +205,39 @@ parameters: const PlayerParameters(
 | `showSubtitlesButton` | CC button (when the video has subtitles) |
 
 `null` keeps the default derived from `controls`. `controls: false` still hides the whole chrome — the flags only hide single elements while controls are on. In the narrow inline layout the native player always shows time while controls are on; `showTime` applies to the wide and fullscreen layouts.
+
+### Controls auto-hide
+
+While the video plays, the controls (seek bar, time, buttons) hide on their own after the last touch; a tap shows them again.
+
+```dart
+parameters: const PlayerParameters(
+  controlsHideTimeout: Duration(seconds: 2), // default 3 s
+),
+```
+
+| Value | Behaviour |
+| ----- | --------- |
+| not set | Hide after 3 s |
+| `Duration(seconds: n)` | Hide after `n` s |
+| `Duration.zero` | Never hide on their own |
+
+Before the first play and on pause the controls stay, so the Play button does not disappear. They also stay while Settings is open or the timeline is being dragged. Applies inline, in fullscreen and in `KinescopeOfflinePlayer`.
+
+---
+
+## Playback speed
+
+```dart
+controller.setPlaybackRate(1.5);                 // 1.0 normal, 0.5 half speed
+final rate = await controller.getPlaybackRate(); // 1.5
+```
+
+- Any value above `0`; `<= 0` is ignored. Usual steps: `0.5`, `0.75`, `1.0`, `1.25`, `1.5`, `2.0`.
+- The speed in the native Settings menu shows the same value, and a speed picked there is what `getPlaybackRate()` returns.
+- Stays for the next videos loaded with `controller.load`, and in fullscreen, PiP and on Chromecast.
+- Call it after the player is created (for example after the first `ready` status); earlier calls are dropped.
+- `speedbtn: false` hides only the speed item in Settings; `setPlaybackRate` still works.
 
 ---
 
@@ -301,7 +350,7 @@ controller.errors.listen((error) {
 
 ```dart
 KinescopeSdkInfo.pluginVersion;               // '0.2.7'
-await KinescopeSdkInfo.nativeSdkVersion();    // '0.1.23' on Android, null elsewhere
+await KinescopeSdkInfo.nativeSdkVersion();    // '0.1.24' on Android, null elsewhere
 ```
 
 ## DRM Authorization Backend
@@ -331,7 +380,7 @@ See also native docs: [player-options.md](https://github.com/kinescope/kotlin-ki
 
 ---
 
-## Native UI (0.1.23)
+## Native UI (0.1.24)
 
 Chrome is drawn by the native SDK, not a Flutter overlay.
 

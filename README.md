@@ -9,7 +9,7 @@ Under the hood there are **three implementations**:
 
 | Part | Platforms | Engine |
 | ---- | --------- | ------ |
-| **Native** | Android | [`kotlin-kinescope-player` 0.1.23](https://github.com/kinescope/kotlin-kinescope-player) · ExoPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
+| **Native** | Android | [`kotlin-kinescope-player` 0.1.24](https://github.com/kinescope/kotlin-kinescope-player) · ExoPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
 | **Native** | iOS | [`ios-kinescope-player` 1.0.8](https://github.com/kinescope/ios-kinescope-player) · AVPlayer · native UI (fullscreen, PiP, settings, offline, DRM) |
 | **Embed** | Web | Kinescope iframe / JS API |
 
@@ -26,14 +26,14 @@ Under the hood there are **three implementations**:
   - **Background** — Android downloads in a foreground service with a notification; iOS uses a background download session that resumes after the app restarts.
   - **Offline player** — `KinescopeOfflinePlayer` plays the file with the same native UI as online.
 - **Live** — live badge and the scheduled start time before the broadcast (with a countdown on Android).
-- **Customization** — accent color, per-element visibility of the controls, watermark, `preload`; on iOS also how long the controls stay on screen and the preferred top quality.
-- **Control from Dart** — play, pause, seek, volume, fullscreen, status / time streams and an error stream on `KinescopePlayerController`; on iOS also playback speed, quality, audio and subtitle tracks.
+- **Customization** — accent color, per-element visibility of the controls, controls auto-hide delay, no poster (`showPoster`), watermark, `preload`; on iOS also the preferred top quality.
+- **Control from Dart** — play, pause, seek, volume, playback speed, fullscreen, switching videos in the same player with a start position (`load(id, startPosition:)`), status / time streams and an error stream on `KinescopePlayerController`; on iOS also quality, audio and subtitle tracks.
 
 ## Installation
 
 ```yaml
 dependencies:
-  flutter_kinescope_sdk: ^0.2.8
+  flutter_kinescope_sdk: ^0.2.9
 ```
 
 Requirements, platform setup, quick start → [Getting started](doc/getting-started.md).

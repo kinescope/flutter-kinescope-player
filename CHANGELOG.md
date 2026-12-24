@@ -1,6 +1,30 @@
 # Changelog
 
 
+## 0.2.9
+
+Android player updated to **kotlin-kinescope-player 0.1.24**. iOS is the same as in 0.2.8 (ios-kinescope-player 1.0.8).
+
+### Android — dependency
+
+- Native dependency `io.kinescope:kotlin-kinescope-player:0.1.24` (was 0.1.23 in 0.2.7 / 0.2.8)
+
+### Android — new
+
+- `KinescopePlayerController.setPlaybackRate(rate)`, `getPlaybackRate()` — playback speed from code. Same value as in the native Settings menu; kept for the next videos loaded with `load`. Android now too (iOS since 0.2.8)
+- `PlayerParameters.showPoster` — `false` hides the poster entirely (video poster and default one): black until the first frame, also when switching videos with `load`. Android default `true`; on iOS default `false` since 0.2.8
+- `PlayerParameters.controlsHideTimeout` — how long the controls stay on screen while playing (default 3 s, `Duration.zero` — never hide). Android now too (iOS since 0.2.8)
+- `KinescopePlayerController.load(videoId, startPosition:)` — start position for the next video. The native player opens the video right there (`loadVideo(videoId, startPositionMs)`) instead of loading the beginning and seeking: faster switching, DRM videos too. Android only
+- `PlayerParameters.fullscreenOnRotate` — unset (default) only while the fullscreen button is shown, like native 0.1.24 and iOS; `true` — always; `false` — never (was simply off by default)
+
+### Android — fixes
+
+- `status` after `load` always gets `ready`, also when the video starts playing right away (autoplay). Before, only `playing` came, and apps waiting for `ready` kept their loading overlay over a playing video
+- Native 0.1.24: protected (DRM) DASH videos start faster (license requested in parallel with the first segments); switching videos is faster; the window rotates with a crossfade
+- Controls did not hide by themselves after the start of playback or after rotating into / out of fullscreen — they stayed until a tap (native 0.1.24)
+- `showFullscreenButton: false` did not hide the fullscreen button (native 0.1.24)
+- Page background (white) flashed for a frame before the player when switching videos or when the view was recreated for a DRM video — the player area is now black from the first frame (unless `transparent: true`)
+
 ## 0.2.8
 
 iOS player updated to **ios-kinescope-player 1.0.8** (`KinescopeSDK`); 0.2.7 shipped 1.0.5. Android is the same as in 0.2.7 (kotlin-kinescope-player 0.1.23).

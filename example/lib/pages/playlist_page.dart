@@ -108,18 +108,29 @@ class _PlaylistPageState extends State<PlaylistPage> {
   }
 
   /// Call inside `setState`.
+  ///
+  /// One player for the whole list: another video goes through
+  /// `controller.load`, like `loadVideo` in the native demo. A new
+  /// `KinescopePlayer` per video would create a new native player and view
+  /// each time and wait for them before the video could start.
   void _select(KinescopeCatalogVideo? video) {
-    _playerErrors?.cancel();
-    _playerErrors = null;
     _playerError = null;
     _current = video;
     if (video == null) {
+      _playerErrors?.cancel();
+      _playerErrors = null;
       _controller = null;
+      return;
+    }
+    final existing = _controller;
+    if (existing != null) {
+      existing.load(video.id);
       return;
     }
     final controller = KinescopePlayerController(
       video.id,
-      parameters: const PlayerParameters(autoplay: true),
+      // No poster between videos: black until the first frame.
+      parameters: const PlayerParameters(autoplay: true, showPoster: false),
     );
     _playerErrors = controller.errors.listen((error) {
       if (mounted) {
@@ -152,8 +163,8 @@ class _PlaylistPageState extends State<PlaylistPage> {
       body: Column(
         children: [
           if (controller != null && current != null)
-            // A new key recreates the native player for another video.
-            KinescopePlayer(key: ValueKey(current.id), controller: controller)
+            // Same player for every video: rows switch it with load().
+            KinescopePlayer(controller: controller)
           else
             const AspectRatio(
               aspectRatio: 16 / 9,

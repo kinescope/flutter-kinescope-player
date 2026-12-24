@@ -32,7 +32,8 @@ class KinescopePlayerRegistry(
         val listener: Player.Listener,
         val timeUpdateRunnable: Runnable,
         val texttrackPreference: Boolean?,
-        val fullscreenOnRotate: Boolean = false,
+        /** `null`: native default (0.1.24) — rotate to fullscreen while the button is shown. */
+        val fullscreenOnRotate: Boolean? = null,
         /** `preload: false` (and no autoplay): load only metadata until the first play. */
         val deferMediaUntilPlay: Boolean = false,
         /**
@@ -47,6 +48,13 @@ class KinescopePlayerRegistry(
         var mediaDeferred = false
         var restoreVideoTrack = false
         var restoreAudioTrack = false
+
+        /**
+         * Set by [loadVideo]: `ready` is still owed to Flutter for this load. ExoPlayer can
+         * reach READY already playing (autoplay), and then only `playing` was sent, so apps
+         * that wait for `ready` after `load` kept their loading overlay over a playing video.
+         */
+        var readyPending = false
     }
 
     fun create(context: Context, args: Map<*, *>?): Long {
@@ -103,9 +111,10 @@ class KinescopePlayerRegistry(
                     Player.STATE_IDLE -> emit(id, statusEvent("unknown"))
                     Player.STATE_BUFFERING -> emit(id, statusEvent("waiting"))
                     Player.STATE_READY -> {
+                        val readySent = entryRef?.let { emitReadyIfPending(id, it) } ?: false
                         if (player.exoPlayer?.isPlaying == true) {
                             emit(id, statusEvent("playing"))
-                        } else {
+                        } else if (!readySent) {
                             emit(id, statusEvent("ready"))
                         }
                     }
@@ -115,6 +124,8 @@ class KinescopePlayerRegistry(
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) {
+                    // `ready` always comes before the first `playing` of a load.
+                    entryRef?.let { emitReadyIfPending(id, it) }
                     emit(id, statusEvent("playing"))
                     mainHandler.removeCallbacks(timeUpdateRunnable)
                     mainHandler.post(timeUpdateRunnable)
@@ -135,7 +146,7 @@ class KinescopePlayerRegistry(
             listener = listener,
             timeUpdateRunnable = timeUpdateRunnable,
             texttrackPreference = texttrackPreference,
-            fullscreenOnRotate = args?.get("fullscreenOnRotate") as? Boolean ?: false,
+            fullscreenOnRotate = args?.get("fullscreenOnRotate") as? Boolean,
             deferMediaUntilPlay = args?.get("preload") == false && !autoplayRequested,
             autoplayRequested = autoplayRequested,
         )
@@ -297,17 +308,24 @@ class KinescopePlayerRegistry(
     fun isCurrentView(playerId: Long, playerView: KinescopePlayerView): Boolean =
         players[playerId]?.playerView === playerView
 
-    fun fullscreenOnRotate(playerId: Long): Boolean =
-        players[playerId]?.fullscreenOnRotate ?: false
+    fun fullscreenOnRotate(playerId: Long): Boolean? =
+        players[playerId]?.fullscreenOnRotate
 
+    /**
+     * [startPositionMs]: where playback starts, passed to the native `loadVideo` so the player
+     * opens the media there instead of loading the start and seeking (faster, also for DRM).
+     * `null` keeps `PlayerParameters.t`. Ignored for live.
+     */
     fun loadVideo(
         playerId: Long,
         videoId: String,
+        startPositionMs: Long?,
         onSuccess: () -> Unit,
         onFailed: (Throwable?) -> Unit,
     ) {
         val entry = getEntry(playerId)
         val player = entry.player
+        entry.readyPending = true
         when (entry.texttrackPreference) {
             true -> player.setShowSubtitles(true)
             false -> player.setShowSubtitles(false)
@@ -318,6 +336,7 @@ class KinescopePlayerRegistry(
         }
         player.loadVideo(
             videoId,
+            startPositionMs = startPositionMs?.coerceAtLeast(0L),
             onSuccess = { video ->
                 mainHandler.post {
                     applyQualityMapLabels(entry, video)
@@ -349,9 +368,22 @@ class KinescopePlayerRegistry(
                 }
             },
             onFailed = { error ->
-                mainHandler.post { onFailed(error) }
+                mainHandler.post {
+                    entry.readyPending = false
+                    onFailed(error)
+                }
             },
         )
+    }
+
+    /** Sends `ready` once per [loadVideo]. Returns `true` when it was sent now. */
+    private fun emitReadyIfPending(playerId: Long, entry: PlayerEntry): Boolean {
+        if (!entry.readyPending) {
+            return false
+        }
+        entry.readyPending = false
+        emit(playerId, statusEvent("ready"))
+        return true
     }
 
     private fun applyQualityMapLabels(entry: PlayerEntry, video: KinescopeVideo?) {

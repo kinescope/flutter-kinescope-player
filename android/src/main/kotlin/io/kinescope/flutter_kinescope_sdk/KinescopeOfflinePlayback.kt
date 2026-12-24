@@ -89,6 +89,10 @@ object KinescopePlayerOptionsFactory {
             (args?.get("accentColor") as? String)?.trim()?.takeIf { it.isNotEmpty() }?.let {
                 accentColor = it
             }
+            // Auto-hide delay of the controls while playing; 0 = never hide.
+            (args?.get("controlsHideTimeoutMs") as? Number)?.toLong()?.takeIf { it >= 0L }?.let {
+                controlsHideTimeoutMs = it
+            }
             syncLegacyChromeFlags()
             // Re-applied before each draw by KinescopeChromeSupport (refreshPlayerChrome resets them).
             KinescopeChromeOverrides.fromArgs(args)?.applyTo(this)

@@ -91,9 +91,17 @@ internal data class KinescopeChromeOverrides(
 @OptIn(UnstableApi::class)
 internal object KinescopeChromeSupport {
     private val overrides = WeakHashMap<KinescopeVideoPlayer, KinescopeChromeOverrides>()
+
+    /** Players created with `showPoster: false`. */
+    private val posterDisabled = WeakHashMap<KinescopeVideoPlayer, Boolean>()
     private val installed = WeakHashMap<KinescopePlayerView, Installation>()
 
     fun register(player: KinescopeVideoPlayer, args: Map<*, *>?) {
+        if (args?.get("showPoster") == false) {
+            posterDisabled[player] = true
+        } else {
+            posterDisabled.remove(player)
+        }
         val value = KinescopeChromeOverrides.fromArgs(args)
         if (value == null) {
             overrides.remove(player)
@@ -103,6 +111,7 @@ internal object KinescopeChromeSupport {
     }
 
     fun unregister(player: KinescopeVideoPlayer) {
+        posterDisabled.remove(player)
         overrides.remove(player)
     }
 
@@ -124,6 +133,24 @@ internal object KinescopeChromeSupport {
         val video = player.getVideo() ?: return false
         val exoPlayer = player.exoPlayer ?: return false
         if (!video.isLive || !exoPlayer.playWhenReady || isScheduledLiveNotStarted(video)) {
+            return false
+        }
+        poster.visibility = View.GONE
+        return true
+    }
+
+    /**
+     * `showPoster: false`: the SDK has no option for it and shows the video poster (or the
+     * default stand-in) before the first frame of every video. Kept hidden — black instead.
+     *
+     * @return `true` when the poster was hidden.
+     */
+    fun hidePosterIfDisabled(view: KinescopePlayerView, player: KinescopeVideoPlayer): Boolean {
+        if (posterDisabled[player] != true) {
+            return false
+        }
+        val poster = view.findViewById<View>(R.id.poster_iv) ?: return false
+        if (poster.visibility != View.VISIBLE) {
             return false
         }
         poster.visibility = View.GONE
@@ -168,6 +195,9 @@ internal object KinescopeChromeSupport {
         private val preDraw = ViewTreeObserver.OnPreDrawListener {
             observePlayer()
             var redraw = KinescopeChromeSupport.hideLivePosterBeforeFirstFrame(view, player)
+            if (KinescopeChromeSupport.hidePosterIfDisabled(view, player)) {
+                redraw = true
+            }
             val wanted = overrides[player]
             val options = player.kinescopePlayerOptions
             if (wanted != null && !wanted.matches(options)) {

@@ -13,6 +13,10 @@
 // limitations under the License.
 
 typedef LoadVideoCallback = void Function(String videoId);
+typedef LoadVideoAtCallback = void Function(
+  String videoId,
+  Duration? startPosition,
+);
 typedef MethodCallback = void Function();
 typedef SeekToCallback = void Function(Duration offset);
 typedef SetVolumeCallback = void Function(double volume);
@@ -26,8 +30,12 @@ typedef NativeCallCallback = Future<Object?> Function(
   Map<String, Object?> arguments,
 );
 
+typedef SetPlaybackRateCallback = void Function(double rate);
+typedef GetPlaybackRateCallback = Future<double> Function();
+
 class ControllerProxy {
   LoadVideoCallback? _loadVideoCallback;
+  LoadVideoAtCallback? _loadVideoAtCallback;
   MethodCallback? _playCallback;
   MethodCallback? _pauseCallback;
   MethodCallback? _stopCallback;
@@ -42,6 +50,8 @@ class ControllerProxy {
   GetFullscreenCallback? _isFullscreenCallback;
   ReloadSubtitlesCallback? _reloadSubtitlesCallback;
   NativeCallCallback? _nativeCallCallback;
+  SetPlaybackRateCallback? _setPlaybackRateCallback;
+  GetPlaybackRateCallback? _getPlaybackRateCallback;
 
   Future<Object?> nativeCall(
     String method, [
@@ -72,6 +82,39 @@ class ControllerProxy {
     _reloadSubtitlesCallback = callback;
   }
 
+  /// Android uses its playback-rate callbacks; other players (iOS) go
+  /// through [nativeCall].
+  void setPlaybackRate(double rate) {
+    final callback = _setPlaybackRateCallback;
+    if (callback != null) {
+      callback(rate);
+    } else {
+      nativeCall('setPlaybackRate', {'rate': rate});
+    }
+  }
+
+  /// `1.0` on platforms that do not support it.
+  Future<double> getPlaybackRate() async {
+    final callback = _getPlaybackRateCallback;
+    if (callback != null) {
+      return callback();
+    }
+    final rate = await nativeCall('getPlaybackRate');
+    return rate is num ? rate.toDouble() : 1.0;
+  }
+
+  Future<void> setSetPlaybackRateCallback(
+    SetPlaybackRateCallback callback,
+  ) async {
+    _setPlaybackRateCallback = callback;
+  }
+
+  Future<void> setGetPlaybackRateCallback(
+    GetPlaybackRateCallback callback,
+  ) async {
+    _getPlaybackRateCallback = callback;
+  }
+
   void enterFullscreen() {
     final callback = _enterFullscreenCallback;
     if (callback != null) {
@@ -88,7 +131,14 @@ class ControllerProxy {
 
   bool get isFullscreen => _isFullscreenCallback?.call() ?? false;
 
-  void loadVideo(String videoId) {
+  /// [startPosition] is applied by players that set [setLoadVideoAtCallback]
+  /// (Android); the others load from the start.
+  void loadVideo(String videoId, {Duration? startPosition}) {
+    final atCallback = _loadVideoAtCallback;
+    if (atCallback != null) {
+      atCallback(videoId, startPosition);
+      return;
+    }
     final callback = _loadVideoCallback;
     if (callback != null) {
       callback(videoId);
@@ -164,6 +214,12 @@ class ControllerProxy {
     LoadVideoCallback loadVideoCallback,
   ) async {
     _loadVideoCallback = loadVideoCallback;
+  }
+
+  Future<void> setLoadVideoAtCallback(
+    LoadVideoAtCallback loadVideoAtCallback,
+  ) async {
+    _loadVideoAtCallback = loadVideoAtCallback;
   }
 
   Future<void> setPlayCallback(

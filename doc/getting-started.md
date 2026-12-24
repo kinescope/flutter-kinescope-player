@@ -10,7 +10,7 @@ Install the plugin, set up each platform and play the first video.
 
 ```yaml
 dependencies:
-  flutter_kinescope_sdk: ^0.2.8
+  flutter_kinescope_sdk: ^0.2.9
 ```
 
 ## Requirements
